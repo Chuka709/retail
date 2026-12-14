@@ -1,0 +1,99 @@
+/*
+ * Дизайны токен (04-frontend-structure §5). Утгууд нь дизайн загвараас (7 дэлгэц, light/dark).
+ * Компонент ЗӨВХӨН semantic токен ашиглана: bg-surface, text-muted, border-border …
+ * [data-theme-scope] нь урьдчилан харахад тухайн хэсэгт л сэдэв тогтооно.
+ * Брэндийн өнгийг [org]/layout.tsx --brand-light-* / --brand-dark-* хувьсагчаар өгнө.
+ */
+
+:root,
+:root[data-theme="light"],
+[data-theme-scope="light"] {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f0f2f5;
+  --border: #e3e6eb;
+  --border-strong: #868d98; /* WCAG 1.4.11: 3:1 */
+  --text: #14171c;
+  --text-muted: #5a6270;
+  --text-subtle: #646b78;
+  --success: #12795a;
+  --success-bg: #e6f4ee;
+  --warning: #8a5a00;
+  --warning-bg: #fdf3dc;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --info: #1d5fbf;
+  --info-bg: #e8f0fc;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 16px rgb(16 24 40 / 0.06);
+
+  --primary: var(--brand-light-primary, #2347c8);
+  --primary-hover: var(--brand-light-primary-hover, #1c3aa6);
+  --primary-fg: var(--brand-light-primary-fg, #ffffff);
+  --primary-soft: var(--brand-light-soft, #ebf0fe);
+  --primary-soft-fg: var(--brand-light-soft-fg, #2347c8);
+  --focus-ring: var(--primary);
+}
+
+:root[data-theme="dark"],
+[data-theme-scope="dark"] {
+  color-scheme: dark;
+  --bg: #0e1013;
+  --surface: #16191e;
+  --surface-raised: #1c2026;
+  --surface-sunken: #111317;
+  --border: #262b33;
+  --border-strong: #656d7a;
+  --text: #e7e9ee;
+  --text-muted: #a3aab6;
+  --text-subtle: #8c94a1;
+  --success: #4cc38a;
+  --success-bg: #10291f;
+  --warning: #e8b04b;
+  --warning-bg: #2b2210;
+  --danger: #f2786d;
+  --danger-bg: #2e1513;
+  --info: #7fb0f5;
+  --info-bg: #13233b;
+  --shadow-card: 0 0 0 1px #262b33; /* dark-д сүүдрийн оронд хүрээ */
+
+  --primary: var(--brand-dark-primary, #86a2f7);
+  --primary-hover: var(--brand-dark-primary-hover, #a2b8f9);
+  --primary-fg: var(--brand-dark-primary-fg, #0b1430);
+  --primary-soft: var(--brand-dark-soft, #1a2340);
+  --primary-soft-fg: var(--brand-dark-soft-fg, #a9bdf9);
+  --focus-ring: var(--primary);
+}
+
+/* System: JavaScript-гүйгээр эхний зурагт л зөв өнгө (анивчихгүй). */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    color-scheme: dark;
+    --bg: #0e1013;
+    --surface: #16191e;
+    --surface-raised: #1c2026;
+    --surface-sunken: #111317;
+    --border: #262b33;
+    --border-strong: #656d7a;
+    --text: #e7e9ee;
+    --text-muted: #a3aab6;
+    --text-subtle: #8c94a1;
+    --success: #4cc38a;
+    --success-bg: #10291f;
+    --warning: #e8b04b;
+    --warning-bg: #2b2210;
+    --danger: #f2786d;
+    --danger-bg: #2e1513;
+    --info: #7fb0f5;
+    --info-bg: #13233b;
+    --shadow-card: 0 0 0 1px #262b33;
+
+    --primary: var(--brand-dark-primary, #86a2f7);
+    --primary-hover: var(--brand-dark-primary-hover, #a2b8f9);
+    --primary-fg: var(--brand-dark-primary-fg, #0b1430);
+    --primary-soft: var(--brand-dark-soft, #1a2340);
+    --primary-soft-fg: var(--brand-dark-soft-fg, #a9bdf9);
+    --focus-ring: var(--primary);
+  }
+}

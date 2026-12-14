@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+# Шинэ хувилбарыг гарснаас хойш хэдэн хоног хүлээх (supply-chain хамгаалалт) — pnpm-ийн анхдагч хэвээр.
+# Build script ажиллуулах шаардлагагүй: бүгд бэлэн binary-тай optional хамаарлаар ирдэг.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
+  '@biomejs/biome': false
+  sharp: false
+  supabase: false
