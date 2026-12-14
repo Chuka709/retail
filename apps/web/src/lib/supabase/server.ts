@@ -30,5 +30,11 @@ export const getUser = cache(async () => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  return { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null };
+  // app_metadata-г зөвхөн сервер (secret түлхүүр) бичнэ: PIN-ээр нэвтэрдэг ажилтны данс.
+  const appMeta = claims.app_metadata as { staff?: unknown } | undefined;
+  return {
+    id: claims.sub,
+    email: typeof claims.email === 'string' ? claims.email : null,
+    isStaff: appMeta?.staff === true,
+  };
 });

@@ -1,9 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/cn';
+import { NavLink } from './nav-link';
 
-export type NavItem = { href: string; label: string; Icon: LucideIcon; active?: boolean; soonLabel?: string };
+export type NavItem = { href: string; label: string; Icon: LucideIcon; soonLabel?: string };
 
 /**
  * Удирдлагын хүрээ: зүүн sidebar (lg+), жижиг дэлгэцэнд дээд мөрөнд гүйдэг цэс.
@@ -23,7 +22,7 @@ export function AppShell({
   navLabel: string;
   children: ReactNode;
 }) {
-  const links = nav.map(({ href, label, Icon, active, soonLabel }) =>
+  const links = nav.map(({ href, label, Icon, soonLabel }) =>
     soonLabel ? (
       <span
         key={href}
@@ -35,20 +34,7 @@ export function AppShell({
         {label}
       </span>
     ) : (
-      <Link
-        key={href}
-        href={href}
-        aria-current={active ? 'page' : undefined}
-        className={cn(
-          'flex h-9 shrink-0 items-center gap-2.5 rounded-sm px-2.5 text-sm',
-          active
-            ? 'bg-primary-soft font-medium text-primary-soft-fg'
-            : 'text-muted hover:bg-surface-sunken hover:text-text',
-        )}
-      >
-        <Icon aria-hidden size={16} />
-        {label}
-      </Link>
+      <NavLink key={href} href={href} label={label} icon={<Icon aria-hidden size={16} />} />
     ),
   );
 

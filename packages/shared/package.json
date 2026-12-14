@@ -8,7 +8,8 @@
     "./money": "./src/money.ts",
     "./slug": "./src/slug.ts",
     "./result": "./src/result.ts",
-    "./schemas/organization": "./src/schemas/organization.ts"
+    "./schemas/organization": "./src/schemas/organization.ts",
+    "./schemas/auth": "./src/schemas/auth.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

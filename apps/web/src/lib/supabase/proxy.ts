@@ -2,7 +2,8 @@ import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env';
 
-const PUBLIC_PATHS = ['/login'];
+// /auth: OAuth, имэйлийн холбоос (нууц үг сэргээх) хүлээж авах маршрут.
+const PUBLIC_PATHS = ['/login', '/auth'];
 
 /** Хүсэлт бүрт сешнийг сэргээнэ. DB асуулга хийхгүй (04 §2: proxy.ts). */
 export async function updateSession(request: NextRequest) {
