@@ -77,7 +77,9 @@ docs/                төлөвлөгөө, схем, UX, хяналт, ADR
 
 ## Production (таны зөвшөөрлөөр)
 
-1. Supabase төсөл үүсгэх (бүс: хамгийн ойр, жишээ нь Сингапур/Токио) → `supabase link` → `supabase db push`
+1. Supabase төсөл үүсгэх (бүс: хамгийн ойр, жишээ нь Сингапур/Токио). Migration хэрэгжүүлэх хоёр арга:
+   - **GitHub integration:** Supabase → Project Settings → Integrations → GitHub, Working directory `.`, «Deploy to production» асаана. Үүний дараа `main` руу push бүрт `supabase/migrations/` дахь шинэ migration автоматаар хэрэгжинэ (асаахаас өмнөх commit-ууд өдөөгдөхгүй — дараагийн push хэрэгтэй).
+   - **CLI:** `supabase link --project-ref <ref>` → `supabase db push`
 2. Auth → Email template: `supabase/templates/magic_link.html`; Site URL, Redirect URL
 3. Vercel (эсвэл өөр) дээр `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`
 4. `service_role` түлхүүрийг вэбд хэзээ ч бүү өг
