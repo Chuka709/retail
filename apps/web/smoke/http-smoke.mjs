@@ -370,6 +370,19 @@ check(
     html = await (await get(`/${slug}/products?q=ugui`)).text();
     check('Илэрцгүй хайлт', html.includes('Илэрц олдсонгүй'));
 
+    // Бичих явцад хайх API: хуудсыг дахин ачаалахгүйгээр жагсаалтыг шинэчилнэ.
+    res = await get(`/${slug}/products/search?q=tsamts`);
+    const sj = res.status === 200 ? await res.json() : null;
+    check(
+      'Хайлтын API (JSON, кэшгүй)',
+      sj?.items?.[0]?.name === 'Цамц хөвөн' && sj.hasMore === false && /no-store/.test(res.headers.get('cache-control') ?? ''),
+      `${res.status} ${JSON.stringify(sj)?.slice(0, 120)}`,
+    );
+    res = await get(`/no-such-org-${Date.now() % 1000}/products/search?q=ab`);
+    check('Хайлтын API: харьяалалгүй байгууллага → 404', res.status === 404, String(res.status));
+    res = await fetch(`${APP}/${slug}/products/search?q=tsamts`, { redirect: 'manual' });
+    check('Хайлтын API: нэвтрээгүй хүнд үр дүн өгөхгүй', res.status !== 200, String(res.status));
+
     html = await (await get(`/${slug}/products/${productId}`)).text();
     check(
       'Барааны хуудас: SKU томсгосон, салбарын үнэ, түүх',
@@ -378,6 +391,7 @@ check(
         html.includes('Үнийн түүх') &&
         html.includes('Төв салбар'),
     );
+    check('Үнийн талбар таслалтай (25,000)', html.includes('value="25,000"'));
     const { data: vs } = await sb.from('product_variants').select('id, sku').eq('product_id', productId);
     const vm = vs.find((x) => x.sku === 'TS-M').id;
     const { error: pe } = await sb.rpc('set_variant_price', {

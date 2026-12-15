@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { ComponentProps, TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
 export const inputClass = cn(
@@ -7,7 +7,7 @@ export const inputClass = cn(
   'aria-invalid:border-danger disabled:bg-surface-sunken disabled:text-muted',
 );
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(inputClass, 'h-11', className)} {...props} />;
 }
 

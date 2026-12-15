@@ -4,7 +4,8 @@ import { CircleCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input, Select } from '@/components/ui/input';
+import { Select } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { type FormState, setBranchPriceAction } from '../server/actions';
 import type { VariantDetail } from '../server/queries';
 
@@ -108,13 +109,11 @@ function BranchPriceRow({
           <span className="num mr-1.5 text-muted">{branch.code}</span>
           <span className="font-medium">{branch.name}</span>
         </label>
-        <Input
+        <MoneyInput
           id={id}
           name="price"
           defaultValue={state && !state.ok ? state.values?.price : plain(current)}
           placeholder={t('catalog.useBase')}
-          inputMode="decimal"
-          autoComplete="off"
           disabled={disabled || pending}
           className="num h-9 w-28 text-right"
           aria-invalid={!!err}
