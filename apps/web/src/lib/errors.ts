@@ -18,6 +18,21 @@ const KNOWN = new Set([
   'staff.bad_role',
   'staff.bad_branch',
   'staff.username_taken',
+  'roles.bad_member',
+  'roles.self_change',
+  'roles.bad_role',
+  'roles.bad_scope',
+  'roles.bad_until',
+  'roles.staff_admin',
+  'roles.exceeds_own',
+  'roles.duplicate',
+  'roles.last_admin',
+  'roles.bad_name',
+  'roles.bad_permission',
+  'roles.empty',
+  'roles.name_taken',
+  'roles.system_locked',
+  'roles.in_use',
 ]);
 
 export function errorKey(error: { hint?: string | null; code?: string | null } | null | undefined): string {

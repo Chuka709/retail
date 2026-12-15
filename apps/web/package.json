@@ -18,6 +18,7 @@
     "@supabase/supabase-js": "2.120.0",
     "culori": "4.0.2",
     "lucide-react": "1.91.0",
+    "maplibre-gl": "6.22.0",
     "next": "16.5.1",
     "next-intl": "4.17.2",
     "react": "19.3.1",
