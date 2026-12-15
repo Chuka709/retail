@@ -40,8 +40,33 @@ const pin = z
   .trim()
   .regex(/^[0-9]{4,6}$/, 'errors.pin_format');
 
+/**
+ * Байгууллагын URL нэрийн талбарт бүтэн хаяг хуулж тавьсан ч URL нэрийг салгаж авна:
+ * «https://…/login/pin?org=munkhly» → «munkhly», «https://…/munkhly/dashboard» → «munkhly».
+ */
+export function extractOrgSlug(input: string): string {
+  const v = input.trim();
+  const query = v.match(/[?&]org=([^&#\s]+)/i)?.[1];
+  if (query) {
+    try {
+      return decodeURIComponent(query).trim().toLowerCase();
+    } catch {
+      return query.toLowerCase();
+    }
+  }
+  if (/^https?:\/\//i.test(v)) {
+    try {
+      const first = new URL(v).pathname.split('/').find(Boolean);
+      if (first && first !== 'login') return first.toLowerCase();
+    } catch {
+      // буруу хаяг: доорх шалгалт алдаа гаргана
+    }
+  }
+  return v.toLowerCase();
+}
+
 export const pinLogin = z.object({
-  org: z.string().trim().toLowerCase().refine(isValidSlug, 'errors.slug_invalid'),
+  org: z.string().transform(extractOrgSlug).refine(isValidSlug, 'errors.slug_invalid'),
   username,
   pin,
 });
