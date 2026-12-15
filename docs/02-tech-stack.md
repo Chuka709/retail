@@ -37,8 +37,8 @@
 | График | recharts | 3.11.x | React-д ойр, хангалттай хөнгөн, токеноор өнгө | ECharts (~1 МБ), visx (их код) |
 | Газрын зураг | maplibre-gl | 6.22.x | Төлбөргүй, вектор. 1.3-т зөвхөн салбарын маягтад нэг цэг сонгоход шууд API (useEffect) хангалттай тул `@vis.gl/react-maplibre` wrapper-ийг одоохондоо нэмээгүй; дашбоардын олон цэгтэй газрын зурагт (1.6) хэрэг болбол нэмнэ | Mapbox (төлбөртэй), Leaflet (растер) |
 | Газрын зургийн tile | OpenFreeMap (эхлээд) → Монголын PMTiles (нөөц) | pmtiles 4.5.x | OpenFreeMap: түлхүүргүй, хязгааргүй, арилжаанд үнэгүй, гэхдээ SLA-гүй; иймд Монголын хэсгийг PMTiles болгож Storage-д нөөц байлгана | OSM-ийн tile сервер (их ачааллыг хориглодог) |
-| CSV | papaparse | 5.7.x | Worker дотор урсгалаар уншина | – |
-| Excel унших/бичих | read-excel-file / write-excel-file | 9.3.x / 4.1.x | Жижиг, идэвхтэй | SheetJS npm 0.18.5 (2022 оноос шинэчлэгдээгүй, мэдэгдэж буй CVE), exceljs (2024-12-оос хойш шинэчлэгдээгүй) |
+| CSV | papaparse | 5.7.x | Хөтөч дээр уншина (1.5: 20 МБ хүртэл, үндсэн thread; хэрэгтэй үед нь динамик import). Том файлд Worker руу шилжүүлж болно | – |
+| Excel унших/бичих | read-excel-file / write-excel-file | 9.3.x / 4.1.x | Жижиг, идэвхтэй. 1.5-д `read-excel-file/universal-single-thread` (Next bundle-д worker файл алдагдах эрсдэлгүй); загвар .xlsx нь `public/templates/`-д бэлэн файл | SheetJS npm 0.18.5 (2022 оноос шинэчлэгдээгүй, мэдэгдэж буй CVE), exceljs (2024-12-оос хойш шинэчлэгдээгүй) |
 | Офлайн өгөгдөл | dexie | 4.4.x | IndexedDB, query, transaction | localForage |
 | Service Worker | serwist (@serwist/turbopack) | 9.6.x | Turbopack-тай ажилладаг PWA | next-pwa (хаягдсан) |
 

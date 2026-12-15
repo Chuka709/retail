@@ -12,7 +12,8 @@
     "./schemas/auth": "./src/schemas/auth.ts",
     "./schemas/branch": "./src/schemas/branch.ts",
     "./schemas/catalog": "./src/schemas/catalog.ts",
-    "./number": "./src/number.ts"
+    "./number": "./src/number.ts",
+    "./import": "./src/import.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
