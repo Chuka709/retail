@@ -1,4 +1,4 @@
-// Локал HTTP smoke тест (хөтөчгүй): OTP нэвтрэлт (Mailpit) → хуудсууд → бүртгэлийн RPC → самбар.
+// Локал HTTP smoke тест (хөтөчгүй): OTP нэвтрэлт (Mailpit) → хуудсууд → бүртгэлийн RPC → самбар → ажилтны PIN.
 // Шаардлага: `pnpm db:start`, `pnpm build && pnpm start -p 3100`. Ажиллуулах: `pnpm smoke` (apps/web).
 // Зөвхөн ЛОКАЛ demo түлхүүр ашиглана; production руу ажиллуулахгүй.
 import { createServerClient } from '@supabase/ssr';
@@ -123,4 +123,67 @@ check('Гишүүн биш → 404', res.status === 404, String(res.status));
     contentType: 'image/svg+xml',
   });
   check('SVG татгалзсан', !!u.error);
+}
+
+// Нэвтрэх хуудас: Google, нууц үг, ажилтны холбоос.
+html = await (await fetch(`${APP}/login`)).text();
+check(
+  'Нэвтрэх: Google + нууц үг + PIN холбоос',
+  html.includes('Google-ээр нэвтрэх') && html.includes('name="password"') && html.includes('/login/pin'),
+);
+
+// Ажилтан (PIN): админ үүсгэнэ → ажилтан маягтаар (JS-гүй POST) нэвтэрнэ.
+{
+  const pin = '4827';
+  const { data: st, error: se } = await sb.rpc('create_staff_member', {
+    p_org: org.id,
+    p: { display_name: 'Смоук Худалдагч', username: 'smoke.kassa', pin, role: 'cashier' },
+  });
+  check('Ажилтан үүссэн', !se && st?.username === 'smoke.kassa', se?.message ?? '');
+  html = await (await get(`/${slug}/staff`)).text();
+  check('Ажилтнууд хуудас', html.includes('smoke.kassa') && html.includes(`/login/pin?org=${slug}`));
+
+  // SSR маягтын нуугдмал талбарууд ($ACTION_*) + утгууд → progressive enhancement POST.
+  const pinPost = async (pinValue) => {
+    const page = await fetch(`${APP}/login/pin?org=${slug}`);
+    const body = await page.text();
+    const form = new FormData();
+    for (const m of body.matchAll(/<input type="hidden" name="(\$ACTION_[^"]+)"(?: value="([^"]*)")?/g))
+      form.append(m[1], (m[2] ?? '').replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+    form.append('org', slug);
+    form.append('username', 'Smoke.Kassa');
+    form.append('pin', pinValue);
+    return fetch(`${APP}/login/pin?org=${slug}`, {
+      method: 'POST',
+      body: form,
+      headers: { origin: APP },
+      redirect: 'manual',
+    });
+  };
+  res = await pinPost(pin);
+  const loc = res.headers.get('location') ?? '';
+  const staffCookie = res.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .filter((c) => !c.endsWith('='))
+    .join('; ');
+  check('PIN зөв → самбар руу', loc.endsWith(`/${slug}/dashboard`), `${res.status} ${loc}`);
+  check('PIN: сешн cookie', staffCookie.includes('auth-token'));
+  const sget = (p) => fetch(APP + p, { headers: { cookie: staffCookie }, redirect: 'manual' });
+  res = await sget(`/${slug}/dashboard`);
+  check('Ажилтан самбар үзнэ', res.status === 200, String(res.status));
+  res = await sget(`/${slug}/staff`);
+  check('Ажилтан «Ажилтнууд» хуудсанд орохгүй', res.status === 404, String(res.status));
+  res = await sget('/onboarding/1');
+  check('Ажилтан байгууллага бүртгэхгүй', res.headers.get('location')?.endsWith('/'), res.headers.get('location'));
+
+  for (let i = 0; i < 4; i++) await pinPost('9182');
+  html = await (await pinPost('9182')).text();
+  check('5 буруу → түгжигдсэн', html.includes('түр түгжигдлээ'));
+  res = await pinPost(pin);
+  check('Түгжээтэй үед зөв PIN ч нэвтрэхгүй', res.status === 200, String(res.status));
+  const { error: re } = await sb.rpc('reset_staff_pin', { p_membership: st.id, p_pin: '5938' });
+  check('Админ PIN сольж түгжээ арилгасан', !re, re?.message ?? '');
+  res = await pinPost('5938');
+  check('Шинэ PIN-ээр нэвтэрсэн', res.headers.get('location')?.endsWith(`/${slug}/dashboard`), String(res.status));
 }

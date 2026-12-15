@@ -12,8 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
-  const { next } = await searchParams;
+  const { next, error } = await searchParams;
   const nextPath = typeof next === 'string' ? safeNext(next) : undefined;
+  const errorCode = error === 'oauth' || error === 'link' ? error : undefined;
   if (await getUser()) redirect(nextPath ?? '/');
 
   const t = await getTranslations();
@@ -26,7 +27,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
           <p className="text-base text-muted">{t('auth.subtitle')}</p>
         </div>
         <Card className="p-6">
-          <LoginForm next={nextPath} />
+          <LoginForm next={nextPath} otpEnabled={process.env.AUTH_EMAIL_OTP === 'on'} error={errorCode} />
         </Card>
       </div>
     </main>

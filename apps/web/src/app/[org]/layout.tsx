@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, FileUp, LayoutDashboard, Package, Settings, Store, TrendingUp } from 'lucide-react';
+import { BarChart3, Boxes, FileUp, LayoutDashboard, Package, Settings, Store, TrendingUp, Users } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { AppShell, type NavItem } from '@/components/patterns/app-shell';
@@ -31,12 +31,15 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
   const logoDark = theme === 'system' && lightLogo ? darkLogo : null;
   const soon = t('dashboard.checklist.soon');
   const nav: NavItem[] = [
-    { href: `${base}/dashboard`, label: t('nav.dashboard'), Icon: LayoutDashboard, active: true },
+    { href: `${base}/dashboard`, label: t('nav.dashboard'), Icon: LayoutDashboard },
     { href: `${base}/sales`, label: t('nav.sales'), Icon: TrendingUp, soonLabel: soon },
     { href: `${base}/products`, label: t('nav.products'), Icon: Package, soonLabel: soon },
     { href: `${base}/stock`, label: t('nav.stock'), Icon: Boxes, soonLabel: soon },
     { href: `${base}/imports`, label: t('nav.imports'), Icon: FileUp, soonLabel: soon },
     { href: `${base}/branches`, label: t('nav.branches'), Icon: Store, soonLabel: soon },
+    ...(ctx.permissions.includes('members.manage')
+      ? [{ href: `${base}/staff`, label: t('nav.staff'), Icon: Users }]
+      : []),
     { href: `${base}/reports`, label: t('nav.reports'), Icon: BarChart3, soonLabel: soon },
     { href: `${base}/settings`, label: t('nav.settings'), Icon: Settings, soonLabel: soon },
   ];

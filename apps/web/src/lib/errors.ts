@@ -12,6 +12,12 @@ const KNOWN = new Set([
   'brand.bad_color',
   'brand.bad_palette',
   'brand.bad_logo_path',
+  'staff.bad_name',
+  'staff.bad_username',
+  'staff.weak_pin',
+  'staff.bad_role',
+  'staff.bad_branch',
+  'staff.username_taken',
 ]);
 
 export function errorKey(error: { hint?: string | null; code?: string | null } | null | undefined): string {

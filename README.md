@@ -29,19 +29,19 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 pnpm dev               # http://localhost:3000
 ```
 
-Нэвтрэх код имэйлээр очно; локалд бүх имэйл Mailpit-д: http://127.0.0.1:54324
+Локалд «Бүртгүүлэх»-ээр имэйл, нууц үгээр данс нээнэ (баталгаажуулах имэйл Mailpit-д: http://127.0.0.1:54324). Ажилтны PIN нэвтрэлтийг турших бол `apps/web/.env.local`-д `SUPABASE_SECRET_KEY`-г `pnpm db:start`-ийн SECRET_KEY-ээс тавина.
 
 > Docker image татахад `public.ecr.aws` алдаа өгвөл: `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io pnpm db:start`
 
 ## Шалгалт
 
-| Тушаал | Юу шалгах |
-|---|---|
-| `pnpm test` | Vitest: мөнгө, slug, zod схем, брэндийн палитр, redirect хамгаалалт |
-| `pnpm check` | Biome (lint+format), дизайн токен ба импортын хил, TypeScript |
+| Тушаал         | Юу шалгах                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `pnpm test`    | Vitest: мөнгө, slug, zod схем, брэндийн палитр, redirect хамгаалалт                        |
+| `pnpm check`   | Biome (lint+format), дизайн токен ба импортын хил, TypeScript                              |
 | `pnpm db:test` | pgTAP 42: бүх хүснэгтэд RLS, тенант хоорондын хамгаалалт, бүртгэлийн RPC, борлуулалтын RLS |
-| `pnpm build` | Production build |
-| `pnpm smoke` | Хөтөчгүй HTTP smoke: нэвтрэлт → бүртгэл → самбар → лого (апп 3100 порт дээр) |
+| `pnpm build`   | Production build                                                                           |
+| `pnpm smoke`   | Хөтөчгүй HTTP smoke: нэвтрэлт → бүртгэл → самбар → лого (апп 3100 порт дээр)               |
 
 ## Бүтэц
 
@@ -60,7 +60,8 @@ docs/                төлөвлөгөө, схем, UX, хяналт, ADR
 
 ## Энэ эхлэлд гаргасан шийдвэрүүд
 
-- **Нэвтрэлт:** нууц үггүй, имэйлийн 6 оронтой код (Supabase OTP). SMS-ийг gateway сонгосны дараа.
+- **Нэвтрэлт:** удирдлага, админ — Google эсвэл имэйл + нууц үг (`/login`). Худалдагч, салбарын менежер — админ «Ажилтнууд» хуудсанд нэр + нэвтрэх нэр + PIN үүсгэнэ, ажилтан `/login/pin`-ээр байгууллага + нэр + PIN оруулна, имэйл хэрэггүй. PIN: 5 буруу → 15 мин түгжээ (давтахад 2 дахин уртасна, 24 цаг хүртэл), нэг IP-аас байгууллагад 15 минутад 20 буруу оролдлого. Ажилтны auth данс анх нэвтрэхэд серверт үүснэ (`<id>@staff.invalid`, имэйл илгээгдэхгүй), байгууллага үүсгэж чадахгүй. Имэйлийн 6 оронтой код нь нөөц (`AUTH_EMAIL_OTP=on`, өөрийн SMTP-тэй). SMS-ийг gateway сонгосны дараа.
+- **Free plan:** PIN нэвтрэлт Supabase руу 3 хүсэлт (анх удаа 5), амжилттай үед бичилт хийхгүй; realtime, polling байхгүй; proxy зөвхөн `getClaims` (asymmetric JWT түлхүүртэй үед сүлжээ рүү гарахгүй).
 - **Бүртгэл:** алхам бүр DB-д хадгалагдана (`save_onboarding_step`), алгасаж урагшлахгүй. 2-р алхмыг (хууль, татвар) «Дараа бөглөх» боломжтой. Нэг хэрэглэгч дуусаагүй 3-аас олон бүртгэл эхлүүлэхгүй.
 - **Эзэмшигч:** бүртгэсэн хүн «Админ» + «Удирдлага» дүр авна; системийн 4 дүрийг байгууллага руу хуулна.
 - **Хамгаалалт:** `organizations`-ийн slug, status, onboarding_step, plan-ийг шууд UPDATE хийх боломжгүй (баганын эрх) — зөвхөн RPC-ээр. `auth` нөөцлөгдсөн slug.
@@ -80,6 +81,6 @@ docs/                төлөвлөгөө, схем, UX, хяналт, ADR
 1. Supabase төсөл үүсгэх (бүс: хамгийн ойр, жишээ нь Сингапур/Токио). Migration хэрэгжүүлэх хоёр арга:
    - **GitHub integration:** Supabase → Project Settings → Integrations → GitHub, Working directory `.`, «Deploy to production» асаана. Үүний дараа `main` руу push бүрт `supabase/migrations/` дахь шинэ migration автоматаар хэрэгжинэ (асаахаас өмнөх commit-ууд өдөөгдөхгүй — дараагийн push хэрэгтэй).
    - **CLI:** `supabase link --project-ref <ref>` → `supabase db push`
-2. Auth → Email template: `supabase/templates/magic_link.html`; Site URL, Redirect URL
-3. Vercel (эсвэл өөр) дээр `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`
-4. `service_role` түлхүүрийг вэбд хэзээ ч бүү өг
+2. Authentication: «Confirm email» унтраах (анхдагч SMTP зөвхөн төслийн багийн гишүүдэд, цагт 2 имэйл явуулдаг); Google provider асаах (Google Cloud-ийн OAuth client, redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`); URL Configuration → Site URL = апп хаяг, Redirect URLs-д `https://<апп хаяг>/**`
+3. Vercel (эсвэл өөр) дээр `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, мөн `SUPABASE_SECRET_KEY` (NEXT_PUBLIC угтваргүй, зөвхөн серверт)
+4. `service_role`/secret түлхүүрийг клиент код, `NEXT_PUBLIC_*` хувьсагчид хэзээ ч бүү өг
