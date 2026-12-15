@@ -52,6 +52,7 @@ const KNOWN = new Set([
   'catalog.sku_taken',
   'catalog.bad_value',
   'auth.no_permission',
+  'dashboard.bad_range',
   'org.inactive',
   'import.bad_entity',
   'import.bad_file',
