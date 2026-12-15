@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { groupDecimal, money } from '@/features/imports/lib/format';
 import { FileReadError, parseFile } from '@/features/imports/lib/parse-file';
 
-const tpl = (name: string) =>
-  new File([readFileSync(new URL(`../public/templates/${name}`, import.meta.url))], name);
+const tpl = (name: string) => new File([readFileSync(new URL(`../public/templates/${name}`, import.meta.url))], name);
 
 describe('импортын загвар файлууд', () => {
   for (const entity of IMPORT_ENTITIES) {
