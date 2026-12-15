@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { BatchView, formatDateTime } from '@/features/imports';
-import { getBatch } from '@/features/imports/server';
+import { getBatch, getFixOptions } from '@/features/imports/server';
 import { getSessionContext } from '@/features/organizations/server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,6 +22,11 @@ export default async function BatchPage({ params }: PageProps<'/[org]/imports/[b
   if (!ctx?.permissions.includes('imports.manage')) notFound();
   const [t, batch] = await Promise.all([getTranslations('imports'), getBatch(ctx.organization.id, batchId)]);
   if (!batch) notFound();
+  // Засах сонголтын жагсаалтыг (салбар, нэгж) зөвхөн засах зүйл байгаа үед нэг удаа татна.
+  const fixOptions =
+    batch.status === 'validated' && batch.error_rows + batch.skipped_rows > 0
+      ? await getFixOptions(ctx.organization.id)
+      : null;
   const base = `/${slug}/imports`;
   const committedMs = batch.committed_at ? new Date(batch.committed_at).getTime() : 0;
   const canRollback =
@@ -41,7 +46,13 @@ export default async function BatchPage({ params }: PageProps<'/[org]/imports/[b
           {formatDateTime(batch.created_at)}
         </p>
       </div>
-      <BatchView batch={batch} canRollback={canRollback} listHref={base} />
+      <BatchView
+        batch={batch}
+        canRollback={canRollback}
+        listHref={base}
+        orgId={ctx.organization.id}
+        fixOptions={fixOptions}
+      />
     </div>
   );
 }

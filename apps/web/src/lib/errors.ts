@@ -58,6 +58,7 @@ const KNOWN = new Set([
   'import.too_many_rows',
   'import.bad_rows',
   'import.bad_state',
+  'import.bad_fix',
   'import.conflict',
   'import.duplicate_file',
   'import.incomplete',

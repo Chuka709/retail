@@ -1,10 +1,10 @@
 'use client';
 import { IMPORT_FIELDS, type ImportEntity, type ImportField, type RowError } from '@retail/shared/import';
 import { formatNumber } from '@retail/shared/number';
-import { ChevronLeft, ChevronRight, CircleAlert, Download, LoaderCircle, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleAlert, Download, LoaderCircle, Pencil, RotateCcw, Undo2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
@@ -13,15 +13,19 @@ import {
   type BatchRow,
   commitBatch,
   discardBatch,
+  type FixPayload,
   fetchAllErrorRows,
   fetchRows,
+  fixRows,
   type RowStatus,
   rollbackBatch,
   validateBatch,
 } from '../lib/client';
 import { groupDecimal, money } from '../lib/format';
-import type { Batch } from '../server/queries';
+import type { Batch, FixOptions } from '../server/queries';
 import { ProgressBar } from './progress-bar';
+import { RowEditor } from './row-editor';
+import { UnknownPanel } from './unknown-panel';
 
 type Filter = 'all' | RowStatus;
 type Work = { label: 'validate' | 'commit' | 'rollback'; done: number; total: number } | null;
@@ -38,7 +42,20 @@ const NUMERIC: ReadonlySet<ImportField> = new Set(['price', 'qty', 'discount']);
  * алдаатай мөрийг CSV-ээр татах, батлах, 7 хоногийн дотор буцаах.
  * Батлах, буцаахыг хэсэгчилж дуудна; хуудас хаагдсан ч дахин нээгээд «Үргэлжлүүлэх» дарна.
  */
-export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canRollback: boolean; listHref: string }) {
+export function BatchView({
+  batch,
+  canRollback,
+  listHref,
+  orgId,
+  fixOptions,
+}: {
+  batch: Batch;
+  canRollback: boolean;
+  listHref: string;
+  orgId: string;
+  /** Байвал алдаатай мөрийг засах, алгасах боломжтой (батлахаас өмнө). */
+  fixOptions: FixOptions | null;
+}) {
   const t = useTranslations('imports');
   const te = useTranslations('errors');
   const router = useRouter();
@@ -51,6 +68,8 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
   const [error, setError] = useState<string | null>(null);
   const [confirmRollback, setConfirmRollback] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [version, setVersion] = useState(0);
   const req = useRef(0);
 
   const entity = batch.entity;
@@ -60,7 +79,9 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
     batch.status === 'committing' ||
     batch.status === 'rolled_back';
   const toCommit = batch.new_rows + batch.updated_rows;
+  const canFix = batch.status === 'validated' && fixOptions !== null;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version нь засварын дараа дахин ачаалах дохио
   const load = useCallback(async () => {
     const my = ++req.current;
     setLoadError(false);
@@ -72,11 +93,30 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
     } catch {
       if (my === req.current) setLoadError(true);
     }
-  }, [batch.id, filter, page]);
+  }, [batch.id, filter, page, version]);
 
   useEffect(() => {
     if (ready) void load();
   }, [ready, load]);
+
+  /** Засвар, алгасалтыг нэг дуудлагаар хадгалаад нөлөөлсөн мөрүүдийг л дахин шалгана. */
+  async function fix(p: FixPayload) {
+    setError(null);
+    setWork({ label: 'validate', done: 0, total: batch.total_rows });
+    try {
+      const r = await fixRows(batch.id, p);
+      if (r.status === 'parsing') {
+        await validateBatch(batch.id, (done, total) => setWork({ label: 'validate', done, total }));
+      }
+      setEditing(null);
+      setVersion((v) => v + 1);
+      router.refresh();
+    } catch (err) {
+      setError(te(errorKey(err as { hint?: string; code?: string })));
+    } finally {
+      setWork(null);
+    }
+  }
 
   async function run(label: 'validate' | 'commit' | 'rollback') {
     setError(null);
@@ -184,6 +224,7 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
     { key: 'update', count: batch.updated_rows },
     { key: 'unchanged', count: batch.unchanged_rows },
     { key: 'error', count: batch.error_rows },
+    { key: 'skipped', count: batch.skipped_rows },
   ];
   const visibleTabs = tabs.filter((x) => x.key === 'all' || (x.count ?? 0) > 0 || x.key === filter);
 
@@ -217,6 +258,17 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
             <Stat label={t('count.unchanged')} value={batch.unchanged_rows} />
             <Stat label={t('count.error')} value={batch.error_rows} danger={batch.error_rows > 0} />
           </dl>
+        ) : null}
+
+        {canFix && batch.error_rows > 0 && fixOptions ? (
+          <UnknownPanel
+            batchId={batch.id}
+            orgId={orgId}
+            options={fixOptions}
+            version={version}
+            busy={!!work}
+            onReplace={(replace) => void fix({ replace })}
+          />
         ) : null}
 
         {work ? (
@@ -299,7 +351,9 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
         {batch.status === 'validated' && toCommit === 0 ? (
           <p className="text-sm text-muted">{t('nothingToCommit')}</p>
         ) : batch.status === 'validated' && batch.error_rows > 0 ? (
-          <p className="text-sm text-muted">{t('errorsSkipped', { count: batch.error_rows })}</p>
+          <p className="text-sm text-muted">
+            {t('errorsSkipped', { count: batch.error_rows })} {canFix ? t('fix.hint') : null}
+          </p>
         ) : null}
       </Card>
 
@@ -353,31 +407,65 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
                       </th>
                     ))}
                     <th className="px-4 py-3 font-medium">{t('table.result')}</th>
+                    {canFix ? (
+                      <th className="px-4 py-3 font-medium">
+                        <span className="sr-only">{t('fix.actions')}</span>
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {(rows ?? []).map((r) => (
-                    <tr key={r.row_no} className={cn(r.status === 'error' && 'bg-danger-bg/40')}>
-                      <td className="num px-4 py-2.5 text-right text-muted">{r.row_no}</td>
-                      {COLS[entity].map((k) => (
-                        <td
-                          key={k}
-                          className={cn(
-                            'max-w-56 truncate px-4 py-2.5',
-                            NUMERIC.has(k) && 'num text-right whitespace-nowrap',
-                            k !== 'name' && 'text-muted',
-                          )}
-                        >
-                          {cell(r, k)}
+                    <Fragment key={r.row_no}>
+                      <tr className={cn(r.status === 'error' && 'bg-danger-bg/40')}>
+                        <td className="num px-4 py-2.5 text-right text-muted">{r.row_no}</td>
+                        {COLS[entity].map((k) => (
+                          <td
+                            key={k}
+                            className={cn(
+                              'max-w-56 truncate px-4 py-2.5',
+                              NUMERIC.has(k) && 'num text-right whitespace-nowrap',
+                              k !== 'name' && 'text-muted',
+                            )}
+                          >
+                            {cell(r, k)}
+                          </td>
+                        ))}
+                        <td className="min-w-56 px-4 py-2.5">
+                          <span className="flex items-start gap-2">
+                            <StatusDot status={r.status} label={r.status ? t(`status.${r.status}`) : ''} />
+                            <span className={cn(r.status === 'error' ? 'text-danger' : 'text-muted')}>{change(r)}</span>
+                          </span>
                         </td>
-                      ))}
-                      <td className="min-w-56 px-4 py-2.5">
-                        <span className="flex items-start gap-2">
-                          <StatusDot status={r.status} label={r.status ? t(`status.${r.status}`) : ''} />
-                          <span className={cn(r.status === 'error' ? 'text-danger' : 'text-muted')}>{change(r)}</span>
-                        </span>
-                      </td>
-                    </tr>
+                        {canFix ? (
+                          <td className="px-4 py-2.5">
+                            <RowActions
+                              row={r}
+                              busy={!!work}
+                              editing={editing === r.row_no}
+                              onEdit={() => setEditing(editing === r.row_no ? null : r.row_no)}
+                              onSkip={() => void fix({ skip: [r.row_no] })}
+                              onUnskip={() => void fix({ unskip: [r.row_no] })}
+                            />
+                          </td>
+                        ) : null}
+                      </tr>
+                      {canFix && fixOptions && editing === r.row_no && r.status === 'error' ? (
+                        <tr>
+                          <td colSpan={COLS[entity].length + 3} className="bg-surface-sunken p-3">
+                            <RowEditor
+                              entity={entity}
+                              row={r}
+                              orgId={orgId}
+                              options={fixOptions}
+                              busy={!!work}
+                              onCancel={() => setEditing(null)}
+                              onSave={(v) => void fix({ rows: [{ row_no: r.row_no, ...v }] })}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -402,6 +490,49 @@ export function BatchView({ batch, canRollback, listHref }: { batch: Batch; canR
         </Card>
       ) : null}
     </div>
+  );
+}
+
+function RowActions({
+  row,
+  busy,
+  editing,
+  onEdit,
+  onSkip,
+  onUnskip,
+}: {
+  row: BatchRow;
+  busy: boolean;
+  editing: boolean;
+  onEdit: () => void;
+  onSkip: () => void;
+  onUnskip: () => void;
+}) {
+  const t = useTranslations('imports');
+  if (row.status === 'skipped')
+    return (
+      <Button variant="ghost" size="sm" disabled={busy} onClick={onUnskip}>
+        <Undo2 aria-hidden size={14} />
+        {t('fix.unskip')}
+      </Button>
+    );
+  if (row.status !== 'error') return null;
+  return (
+    <span className="flex gap-1 whitespace-nowrap">
+      <Button
+        variant={editing ? 'secondary' : 'ghost'}
+        size="sm"
+        disabled={busy}
+        onClick={onEdit}
+        aria-expanded={editing}
+      >
+        <Pencil aria-hidden size={14} />
+        {t('fix.edit')}
+      </Button>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={onSkip}>
+        {t('fix.skip')}
+      </Button>
+    </span>
   );
 }
 

@@ -15,6 +15,7 @@ export type Batch = {
   updated_rows: number;
   unchanged_rows: number;
   error_rows: number;
+  skipped_rows: number;
   committed_rows: number;
   checked_upto: number;
   created_at: string;
@@ -23,7 +24,7 @@ export type Batch = {
 };
 
 const COLS =
-  'id,entity,file_name,status,total_rows,new_rows,updated_rows,unchanged_rows,error_rows,committed_rows,checked_upto,created_at,committed_at,rolled_back_at';
+  'id,entity,file_name,status,total_rows,new_rows,updated_rows,unchanged_rows,error_rows,skipped_rows,committed_rows,checked_upto,created_at,committed_at,rolled_back_at';
 
 export const listBatches = cache(async (orgId: string): Promise<Batch[]> => {
   const supabase = await createClient();
@@ -61,4 +62,28 @@ export const lastMapping = cache(async (orgId: string, entity: ImportEntity) => 
     .limit(1)
     .maybeSingle();
   return (data?.mapping as Record<string, string> | undefined) ?? null;
+});
+
+export type FixOptions = {
+  branches: { code: string; name: string }[];
+  units: { code: string; name: string }[];
+};
+
+/** Алдаа засахад сонгох салбар, нэгж — хуудас нээхэд нэг удаа (жижиг, 2 асуулга). */
+export const getFixOptions = cache(async (orgId: string): Promise<FixOptions> => {
+  const supabase = await createClient();
+  const [b, u] = await Promise.all([
+    supabase
+      .from('branches')
+      .select('code,name')
+      .eq('organization_id', orgId)
+      .is('archived_at', null)
+      .order('code')
+      .limit(500),
+    supabase.from('units').select('code,name').eq('organization_id', orgId).order('code').limit(200),
+  ]);
+  return {
+    branches: (b.data ?? []) as FixOptions['branches'],
+    units: (u.data ?? []) as FixOptions['units'],
+  };
 });

@@ -141,3 +141,20 @@ export async function fetchAllErrorRows(batchId: string): Promise<BatchRow[]> {
     if (!data || data.length < 1000) return out;
   }
 }
+
+/** Алдаатай мөрийг засах, олдоогүй утгыг солих, алгасах. Дараа нь validateBatch дуудна. */
+export type FixPayload = {
+  rows?: {
+    row_no: number;
+    raw: Partial<Record<ImportField, string>>;
+    normalized: Partial<Record<ImportField, string>>;
+  }[];
+  replace?: { field: 'branch' | 'unit' | 'sku'; from: string; to: string };
+  skip?: number[];
+  unskip?: number[];
+};
+export const fixRows = (batchId: string, p: FixPayload) =>
+  rpc<{ changed: number; status: string }>('import_fix_rows', { p_batch: batchId, p });
+
+export type UnknownValue = { field: 'branch' | 'unit' | 'sku'; value: string; count: number };
+export const unknownValues = (batchId: string) => rpc<UnknownValue[]>('import_unknown_values', { p_batch: batchId });

@@ -1,2 +1,10 @@
 // Серверийн нийтийн API (server-only).
-export { type Batch, type BatchStatus, getBatch, lastMapping, listBatches } from './server/queries';
+export {
+  type Batch,
+  type BatchStatus,
+  type FixOptions,
+  getBatch,
+  getFixOptions,
+  lastMapping,
+  listBatches,
+} from './server/queries';
