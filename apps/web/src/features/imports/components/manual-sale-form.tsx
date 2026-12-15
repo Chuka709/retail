@@ -4,6 +4,7 @@ import { CircleAlert, CircleCheck, LoaderCircle, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { describedBy, FormField } from '@/components/patterns/form-field';
+import { type PickedVariant, VariantPicker } from '@/components/patterns/variant-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -11,7 +12,6 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { errorKey } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/browser';
 import { money } from '../lib/format';
-import { type PickedVariant, VariantPicker } from './variant-picker';
 
 type Line = PickedVariant & { key: string; qty: string; unitPrice: string; discount: string };
 const PAYMENTS = ['cash', 'card', 'qpay', 'socialpay', 'bank_transfer', 'other'] as const;

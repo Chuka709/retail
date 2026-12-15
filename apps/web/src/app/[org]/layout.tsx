@@ -45,7 +45,9 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
     { href: `${base}/dashboard`, label: t('nav.dashboard'), Icon: LayoutDashboard },
     { href: `${base}/sales`, label: t('nav.sales'), Icon: TrendingUp, soonLabel: soon },
     { href: `${base}/products`, label: t('nav.products'), Icon: Package },
-    { href: `${base}/stock`, label: t('nav.stock'), Icon: Boxes, soonLabel: soon },
+    ...(ctx.permissions.includes('stock.view') || ctx.branch_permissions.includes('stock.view')
+      ? [{ href: `${base}/stock`, label: t('nav.stock'), Icon: Boxes }]
+      : []),
     ...(['imports.manage', 'sales.create', 'stock.adjust'].some(
       (p) => ctx.permissions.includes(p) || ctx.branch_permissions.includes(p),
     )

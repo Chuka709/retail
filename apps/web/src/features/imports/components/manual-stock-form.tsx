@@ -4,13 +4,13 @@ import { CircleAlert, CircleCheck, LoaderCircle, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormField } from '@/components/patterns/form-field';
+import { type PickedVariant, VariantPicker } from '@/components/patterns/variant-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { errorKey } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/browser';
 import { groupDecimal } from '../lib/format';
-import { type PickedVariant, VariantPicker } from './variant-picker';
 
 type Line = PickedVariant & { key: string; current: string | null; counted: string };
 const QTY = /^\d{1,9}(\.\d{1,3})?$/;

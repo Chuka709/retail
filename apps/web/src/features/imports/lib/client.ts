@@ -141,17 +141,3 @@ export async function fetchAllErrorRows(batchId: string): Promise<BatchRow[]> {
     if (!data || data.length < 1000) return out;
   }
 }
-
-export type ProductHit = { id: string; name: string; kind: string; variant_count: number; sku: string | null };
-
-/**
- * Гар оруулгын бараа хайлт: каталогийн search_products (invoker, RLS) — 8 мөр, өртөггүй.
- * Feature хооронд импортлохгүй тул каталогийн клиентийг давтан бичсэн (жижиг).
- */
-export async function searchProducts(orgId: string, q: string, signal: AbortSignal): Promise<ProductHit[]> {
-  const { data, error } = await createClient()
-    .rpc('search_products', { p_org: orgId, p: { q, archived: false, limit: 8, offset: 0 } })
-    .abortSignal(signal);
-  if (error || !data) throw error ?? new Error('search_failed');
-  return (data as { items: ProductHit[] }).items;
-}
