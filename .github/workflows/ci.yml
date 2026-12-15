@@ -1,0 +1,62 @@
+# PR бүр дээр: lint + хил + typecheck + unit + build, мөн өгөгдлийн сангийн (pgTAP) тест.
+# Private репо: сард 2000 үнэгүй минут. Хэмнэлт: зөвхөн PR дээр, шинэ push ирэхэд хуучин ажлыг цуцална,
+# зөвхөн баримт бичиг өөрчилсөн PR-д ажиллахгүй, pnpm кэш, DB-д зөвхөн Postgres (бүх Supabase стек биш).
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DO_NOT_TRACK: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  app:
+    name: Lint, typecheck, unit, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Build-д л хэрэгтэй хуурамч утга (env.ts шалгалтыг давахад). Нууц биш, production-д хамаарахгүй.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_value
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Route types (PageProps, LayoutProps)
+        run: pnpm --filter @retail/web exec next typegen
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+
+  db:
+    name: Database tests (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Postgres + бүх migration + seed
+        run: pnpm exec supabase db start
+      - run: pnpm exec supabase test db
