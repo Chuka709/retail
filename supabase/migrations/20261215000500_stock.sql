@@ -649,3 +649,149 @@ begin
 end $$;
 revoke all on function public.stocktake_lines_list(uuid, jsonb) from public, anon;
 grant execute on function public.stocktake_lines_list(uuid, jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Жагсаалт, дэлгэрэнгүй (invoker: RLS + stock.view). Өртөг буцаахгүй.
+-- ---------------------------------------------------------------------------
+
+-- Орлого, зарлагын баримтууд. p = {branch_id?, kind?: receipt|issue, limit? ≤50, offset?}
+create or replace function public.stock_documents_list(p_org uuid, p jsonb default '{}') returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+  v_branch uuid;
+  v_kind   text := nullif(p ->> 'kind', '');
+  v_limit  int;
+  v_offset int;
+  v_rows   jsonb;
+begin
+  begin
+    v_branch := nullif(p ->> 'branch_id', '')::uuid;
+    v_limit  := least(greatest(coalesce(nullif(p ->> 'limit', '')::int, 20), 1), 50);
+    v_offset := least(greatest(coalesce(nullif(p ->> 'offset', '')::int, 0), 0), 100000);
+  exception when others then
+    raise exception 'Салбар буруу' using errcode = '22023', hint = 'stock.bad_branch';
+  end;
+  if v_kind is not null and v_kind not in ('receipt', 'issue') then
+    raise exception 'Баримтын төрөл буруу' using errcode = '22023', hint = 'stock.bad_kind';
+  end if;
+  select coalesce(jsonb_agg(x order by n), '[]'::jsonb) into v_rows
+    from (
+      select row_number() over (order by d.created_at desc, d.id desc) as n,
+             jsonb_build_object('id', d.id, 'kind', d.kind, 'branch_id', d.branch_id, 'branch_code', b.code,
+               'branch_name', b.name, 'reason', d.reason, 'supplier', d.supplier, 'reference', d.reference,
+               'note', d.note, 'business_date', d.business_date, 'line_count', d.line_count,
+               'created_at', d.created_at, 'by', pf.full_name) as x
+        from public.stock_documents d
+        join public.branches b on b.id = d.branch_id
+        left join public.profiles pf on pf.id = d.created_by
+       where d.organization_id = p_org
+         and (v_branch is null or d.branch_id = v_branch)
+         and (v_kind is null or d.kind = v_kind)
+         and app.has_permission(p_org, 'stock.view', d.branch_id)
+       order by d.created_at desc, d.id desc
+       limit v_limit + 1 offset v_offset
+    ) s;
+  return jsonb_build_object(
+    'items', (select coalesce(jsonb_agg(x order by n), '[]'::jsonb) from (
+               select x, n from jsonb_array_elements(v_rows) with ordinality t(x, n) where n <= v_limit) s),
+    'has_more', jsonb_array_length(v_rows) > v_limit);
+end $$;
+revoke all on function public.stock_documents_list(uuid, jsonb) from public, anon;
+grant execute on function public.stock_documents_list(uuid, jsonb) to authenticated;
+
+-- Нэг баримт ба мөрүүд (тоо нь үргэлж эерэг; төрөл нь орлого/зарлагыг заана).
+create or replace function public.stock_document_get(p_org uuid, p_id uuid) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+  v_head jsonb;
+  v_branch uuid;
+begin
+  select jsonb_build_object('id', d.id, 'kind', d.kind, 'branch_id', d.branch_id, 'branch_code', b.code,
+           'branch_name', b.name, 'reason', d.reason, 'supplier', d.supplier, 'reference', d.reference,
+           'note', d.note, 'business_date', d.business_date, 'line_count', d.line_count,
+           'created_at', d.created_at, 'by', pf.full_name), d.branch_id
+    into v_head, v_branch
+    from public.stock_documents d
+    join public.branches b on b.id = d.branch_id
+    left join public.profiles pf on pf.id = d.created_by
+   where d.id = p_id and d.organization_id = p_org;
+  if v_head is null or not app.has_permission(p_org, 'stock.view', v_branch) then
+    raise exception 'Баримт олдсонгүй' using errcode = '22023', hint = 'stock.doc_not_found';
+  end if;
+  return v_head || jsonb_build_object('lines', (
+    select coalesce(jsonb_agg(jsonb_build_object(
+             'line', m.source_line, 'variant_id', m.variant_id, 'product_name', pr.name, 'variant_name', v.name,
+             'sku', v.sku, 'unit', u.code, 'qty', abs(m.qty)) order by m.source_line), '[]'::jsonb)
+      from public.stock_movements m
+      join public.product_variants v on v.id = m.variant_id
+      join public.products pr on pr.id = v.product_id
+      join public.units u on u.id = pr.base_unit_id
+     where m.branch_id = v_branch and m.source_type = v_head ->> 'kind' and m.source_id = p_id));
+end $$;
+revoke all on function public.stock_document_get(uuid, uuid) from public, anon;
+grant execute on function public.stock_document_get(uuid, uuid) to authenticated;
+
+-- Тооллогууд. p = {branch_id?, limit? ≤50, offset?}
+create or replace function public.stocktakes_list(p_org uuid, p jsonb default '{}') returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+  v_branch uuid;
+  v_limit  int;
+  v_offset int;
+  v_rows   jsonb;
+begin
+  begin
+    v_branch := nullif(p ->> 'branch_id', '')::uuid;
+    v_limit  := least(greatest(coalesce(nullif(p ->> 'limit', '')::int, 20), 1), 50);
+    v_offset := least(greatest(coalesce(nullif(p ->> 'offset', '')::int, 0), 0), 100000);
+  exception when others then
+    raise exception 'Салбар буруу' using errcode = '22023', hint = 'stock.bad_branch';
+  end;
+  select coalesce(jsonb_agg(x order by n), '[]'::jsonb) into v_rows
+    from (
+      select row_number() over (order by s.created_at desc, s.id desc) as n,
+             jsonb_build_object('id', s.id, 'branch_id', s.branch_id, 'branch_code', b.code, 'branch_name', b.name,
+               'status', s.status, 'note', s.note, 'created_at', s.created_at, 'posted_at', s.posted_at,
+               'by', pf.full_name,
+               'counted', (select count(*) from public.stocktake_lines l where l.stocktake_id = s.id)) as x
+        from public.stocktakes s
+        join public.branches b on b.id = s.branch_id
+        left join public.profiles pf on pf.id = s.created_by
+       where s.organization_id = p_org
+         and (v_branch is null or s.branch_id = v_branch)
+         and app.has_permission(p_org, 'stock.view', s.branch_id)
+       order by s.created_at desc, s.id desc
+       limit v_limit + 1 offset v_offset
+    ) q;
+  return jsonb_build_object(
+    'items', (select coalesce(jsonb_agg(x order by n), '[]'::jsonb) from (
+               select x, n from jsonb_array_elements(v_rows) with ordinality t(x, n) where n <= v_limit) s),
+    'has_more', jsonb_array_length(v_rows) > v_limit);
+end $$;
+revoke all on function public.stocktakes_list(uuid, jsonb) from public, anon;
+grant execute on function public.stocktakes_list(uuid, jsonb) to authenticated;
+
+-- Нэг тооллогын толгой ба хэрэглэгчийн эрх (тоолох, батлах).
+create or replace function public.stocktake_get(p_org uuid, p_id uuid) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+  v jsonb;
+  v_branch uuid;
+begin
+  select jsonb_build_object('id', s.id, 'branch_id', s.branch_id, 'branch_code', b.code, 'branch_name', b.name,
+           'status', s.status, 'note', s.note, 'created_at', s.created_at, 'posted_at', s.posted_at,
+           'by', pf.full_name), s.branch_id
+    into v, v_branch
+    from public.stocktakes s
+    join public.branches b on b.id = s.branch_id
+    left join public.profiles pf on pf.id = s.created_by
+   where s.id = p_id and s.organization_id = p_org;
+  if v is null or not app.has_permission(p_org, 'stock.view', v_branch) then
+    raise exception 'Тооллого олдсонгүй' using errcode = '22023', hint = 'stocktake.not_found';
+  end if;
+  return v || jsonb_build_object(
+    'can_count', app.has_permission(p_org, 'stock.count', v_branch),
+    'can_post', app.has_permission(p_org, 'stock.adjust', v_branch));
+end $$;
+revoke all on function public.stocktake_get(uuid, uuid) from public, anon;
+grant execute on function public.stocktake_get(uuid, uuid) to authenticated;

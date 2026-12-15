@@ -1,7 +1,7 @@
 -- 1.6 Үлдэгдэл: орлого, зарлага, давхардал, жигнэсэн өртөг, доод хэмжээ, жагсаалт, өдрийн үлдэгдэл, тооллого,
 -- эрх ба тенант.
 begin;
-select plan(44);
+select plan(50);
 
 -- h1 = А-ийн эзэмшигч (admin), h2 = Б-ийн эзэмшигч, h3 = А-ийн кассчин (S01), h4 = А-ийн салбарын менежер (S01)
 insert into auth.users (id, email) values
@@ -240,6 +240,30 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000b0002","role":"authenticated"}', true);
 select throws_ok($$ select public.stock_variant((select org_b from ids), jsonb_build_object('variant_id', (select tea from vids))) $$,
   '22023', 'Бараа олдсонгүй', '44. өөр байгууллагын барааг харахгүй');
+
+-- Жагсаалт, дэлгэрэнгүй
+select is(jsonb_array_length(public.stock_documents_list((select org_a from ids)) -> 'items'), 0,
+  '45. өөр байгууллагын баримтын жагсаалт хоосон');
+reset role;
+insert into st select 'doc', to_jsonb((select d.id from public.stock_documents d where d.organization_id = (select org_a from ids)
+  and d.kind = 'receipt' order by d.created_at limit 1));
+set local role authenticated;
+select throws_ok($$ select public.stock_document_get((select org_a from ids), (select (v #>> '{}')::uuid from st where k = 'doc')) $$,
+  '22023', 'Баримт олдсонгүй', '46. өөр байгууллагын баримтыг нээхгүй');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000b0001","role":"authenticated"}', true);
+select ok((select bool_and(x ->> 'kind' = 'receipt') and count(*) > 0
+             from jsonb_array_elements(public.stock_documents_list((select org_a from ids), '{"kind":"receipt"}') -> 'items') x),
+  '47. баримтын жагсаалт төрлөөр шүүнэ');
+insert into st select 'dg', public.stock_document_get((select org_a from ids), (select (v #>> '{}')::uuid from st where k = 'doc'));
+select ok((select (v ->> 'line_count')::int = jsonb_array_length(v -> 'lines')
+             and (select bool_and((l ->> 'qty')::numeric > 0) from jsonb_array_elements(v -> 'lines') l)
+             and not (v -> 'lines' -> 0 ? 'unit_cost') from st where k = 'dg'),
+  '48. баримтын мөрүүд: тоо эерэг, өртөггүй');
+select is(public.stocktakes_list((select org_a from ids)) -> 'items' -> 0 ->> 'status', 'posted',
+  '49. тооллогын жагсаалт');
+select is((select x ->> 'can_count' || '/' || (x ->> 'can_post') from (select public.stocktake_get((select org_a from ids),
+  (select (v #>> '{}')::uuid from st where k = 'tk')) as x) s), 'false/true',
+  '50. админ: тоолох эрхгүй, батлах эрхтэй');
 
 select * from finish();
 rollback;
