@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { cn } from '@/lib/cn';
 import { type ListParams, listQuery, MIN_QUERY, SEARCH_DEBOUNCE_MS } from '../lib/list-params';
+import { clearSearchCache, searchProductsLive } from '../lib/search-client';
 import type { ProductListItem } from '../server/queries';
 
 type Option = { id: string; label: string };
@@ -20,11 +21,13 @@ const money = (v: string | number | null) =>
 
 /**
  * Барааны жагсаалт: бичих явцад хайна (300 мс хүлээж, 2+ тэмдэгтээс), ангилал/брэнд сонгоход шууд шүүнэ.
- * Free plan-д ачаалал бага: нэг удаад нэг хүсэлт (өмнөхийг цуцална), 50 мөр, тоолох асуулгагүй.
+ * Free plan-д ачаалал бага: хөтчөөс Supabase руу шууд (Vercel функцгүй), нэг удаад нэг хүсэлт
+ * (өмнөхийг цуцална), 20 мөр, 30 сек cache, тоолох асуулгагүй.
  * Хуудсыг дахин ачаалахгүй тул талбараас курсор алга болохгүй; URL-ыг шинэчилж хуваалцаж болно.
  * JS-гүй үед маягт энгийн GET-ээр ажиллана.
  */
 export function ProductBrowser({
+  orgId,
   base,
   initial,
   initialData,
@@ -34,6 +37,7 @@ export function ProductBrowser({
   brandName,
   canManage,
 }: {
+  orgId: string;
   base: string;
   initial: ListParams;
   initialData: Data;
@@ -74,31 +78,28 @@ export function ProductBrowser({
       abort.current = ctrl;
       setStatus('loading');
       try {
-        const res = await fetch(`${base}/search${key}`, {
-          signal: ctrl.signal,
-          headers: { accept: 'application/json' },
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        const json = (await res.json()) as Data;
+        const json = await searchProductsLive(orgId, params, ctrl.signal);
+        if (ctrl.signal.aborted) return;
         lastKey.current = key;
         setData(json);
         setPage(1);
         setStatus('idle');
         setAnnounce(t('catalog.resultsCount', { count: json.items.length }));
         window.history.replaceState(null, '', `${base}${key}`);
-      } catch (e) {
-        if ((e as Error).name !== 'AbortError') setStatus('error');
+      } catch {
+        if (!ctrl.signal.aborted) setStatus('error');
       }
     }, delay);
   };
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Сервер шинэ өгөгдлөөр зурсан: хуучин хадгалсан хариуг хаяна (бараа нэмж, засаад буцсан байж болно).
+    clearSearchCache();
+    return () => {
       if (timer.current) clearTimeout(timer.current);
       abort.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const term = q.trim();
   const tooShort = term.length > 0 && term.length < MIN_QUERY;

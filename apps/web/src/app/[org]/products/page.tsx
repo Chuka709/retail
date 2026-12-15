@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Бараа: хайлт (кирилл/латин галиг, SKU, бар код), ангилал/брэндээр шүүх, 50-аар хуудаслана.
- * Эхний үр дүнг сервер зурна; цааш бичих явцад ProductBrowser хайлтын API-аар шинэчилнэ.
+ * Эхний үр дүнг сервер зурна; цааш бичих явцад ProductBrowser хөтчөөс Supabase руу шууд хайна.
  * URL-аар хуваалцаж болно, JS-гүй ч ажиллана. Тоолох асуулга хийхгүй.
  */
 export default async function ProductsPage({ params: routeParams, searchParams }: PageProps<'/[org]/products'>) {
@@ -62,6 +62,7 @@ export default async function ProductsPage({ params: routeParams, searchParams }
       </div>
 
       <ProductBrowser
+        orgId={orgId}
         base={base}
         initial={params}
         initialData={result}

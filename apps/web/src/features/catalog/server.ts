@@ -7,7 +7,6 @@ export {
   listBrands,
   listCategories,
   listUnits,
-  PAGE_SIZE,
   type PriceHistoryRow,
   type ProductDetail,
   type ProductListItem,

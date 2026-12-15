@@ -370,20 +370,19 @@ check(
     html = await (await get(`/${slug}/products?q=ugui`)).text();
     check('Илэрцгүй хайлт', html.includes('Илэрц олдсонгүй'));
 
-    // Бичих явцад хайх API: хуудсыг дахин ачаалахгүйгээр жагсаалтыг шинэчилнэ.
-    res = await get(`/${slug}/products/search?q=tsamts`);
-    const sj = res.status === 200 ? await res.json() : null;
+    // Бичих явцад хайх: хөтөч Supabase руу шууд (хэрэглэгчийн сешн + RLS), 20 мөрөөр.
+    const { data: live, error: le } = await sb.rpc('search_products', {
+      p_org: org.id,
+      p: { q: 'tsamts', limit: 20, offset: 0 },
+    });
     check(
-      'Хайлтын API (JSON, кэшгүй)',
-      sj?.items?.[0]?.name === 'Цамц хөвөн' &&
-        sj.hasMore === false &&
-        /no-store/.test(res.headers.get('cache-control') ?? ''),
-      `${res.status} ${JSON.stringify(sj)?.slice(0, 120)}`,
+      'Шууд хайлт (хэрэглэгчийн эрхээр)',
+      !le && live?.items?.[0]?.name === 'Цамц хөвөн' && live.has_more === false && !('cost' in live.items[0]),
+      le?.message ?? JSON.stringify(live)?.slice(0, 120),
     );
-    res = await get(`/no-such-org-${Date.now() % 1000}/products/search?q=ab`);
-    check('Хайлтын API: харьяалалгүй байгууллага → 404', res.status === 404, String(res.status));
-    res = await fetch(`${APP}/${slug}/products/search?q=tsamts`, { redirect: 'manual' });
-    check('Хайлтын API: нэвтрээгүй хүнд үр дүн өгөхгүй', res.status !== 200, String(res.status));
+    const anon = createServerClient(URL_, KEY, { cookies: { getAll: () => [], setAll: () => {} } });
+    const { data: ad, error: ae } = await anon.rpc('search_products', { p_org: org.id, p: { q: 'tsamts' } });
+    check('Шууд хайлт: нэвтрээгүй хүнд хаалттай', !!ae && !ad, ae?.code ?? JSON.stringify(ad));
 
     html = await (await get(`/${slug}/products/${productId}`)).text();
     check(

@@ -32,6 +32,9 @@ export function listQuery(s: Partial<ListParams>): string {
   return str ? `?${str}` : '';
 }
 
+/** Нэг хуудсанд 20 мөр: хариу жижиг, egress бага. Сервер, хөтөч хоёр ижил хэмжээгээр хуудаслана. */
+export const PAGE_SIZE = 20;
+
 /** Нэг тэмдэгтээр хайхад бараг бүх бараа таарна: хүсэлт илгээхгүй, 2-оос эхэлнэ. */
 export const MIN_QUERY = 2;
 export const SEARCH_DEBOUNCE_MS = 300;
