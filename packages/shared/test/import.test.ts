@@ -35,7 +35,10 @@ describe('parseLocalDateTime', () => {
     expect(parseLocalDateTime('2026-12-10 10:15')).toEqual({ ok: true, value: '2026-12-10T10:15:00' });
     expect(parseLocalDateTime('2026/12/10')).toEqual({ ok: true, value: '2026-12-10T12:00:00' });
     expect(parseLocalDateTime('10.12.2026 09:05:30')).toEqual({ ok: true, value: '2026-12-10T09:05:30' });
-    expect(parseLocalDateTime(new Date(Date.UTC(2026, 11, 10, 10, 15)))).toEqual({ ok: true, value: '2026-12-10T10:15:00' });
+    expect(parseLocalDateTime(new Date(Date.UTC(2026, 11, 10, 10, 15)))).toEqual({
+      ok: true,
+      value: '2026-12-10T10:15:00',
+    });
     expect(parseLocalDateTime(46366.5)).toEqual({ ok: true, value: '2026-12-10T12:00:00' });
   });
   it('байхгүй огноог хүлээж авахгүй', () => {
@@ -73,7 +76,13 @@ describe('normalizeRow', () => {
       price: 3,
       vat: 4,
     });
-    expect(r?.normalized).toEqual({ name: 'Ногоон цай', sku: 'TEA-1', barcode: '8650001234567', price: '2500', vat: 'standard' });
+    expect(r?.normalized).toEqual({
+      name: 'Ногоон цай',
+      sku: 'TEA-1',
+      barcode: '8650001234567',
+      price: '2500',
+      vat: 'standard',
+    });
     expect(r?.errors).toEqual([]);
   });
   it('алдааны утгыг хадгална', () => {

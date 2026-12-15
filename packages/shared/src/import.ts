@@ -12,15 +12,7 @@ export type ImportEntity = (typeof IMPORT_ENTITIES)[number];
 export type ProductField = 'name' | 'sku' | 'barcode' | 'category' | 'brand' | 'unit' | 'price' | 'vat';
 export type StockField = 'branch' | 'sku' | 'barcode' | 'qty';
 export type SalesField =
-  | 'receipt'
-  | 'sold_at'
-  | 'branch'
-  | 'sku'
-  | 'barcode'
-  | 'qty'
-  | 'price'
-  | 'discount'
-  | 'payment';
+  'receipt' | 'sold_at' | 'branch' | 'sku' | 'barcode' | 'qty' | 'price' | 'discount' | 'payment';
 export type ImportField = ProductField | StockField | SalesField;
 
 export type FieldDef = {
@@ -111,7 +103,10 @@ export function guessMapping(
     if (idx < 0) idx = keys.findIndex((k, i) => !used.has(i) && f.synonyms.some((s) => headerKey(s) === k));
     if (idx < 0)
       idx = keys.findIndex(
-        (k, i) => !used.has(i) && k.length >= 3 && f.synonyms.some((s) => headerKey(s).length >= 3 && k.startsWith(headerKey(s))),
+        (k, i) =>
+          !used.has(i) &&
+          k.length >= 3 &&
+          f.synonyms.some((s) => headerKey(s).length >= 3 && k.startsWith(headerKey(s))),
       );
     if (idx >= 0) {
       out[f.key] = idx;
@@ -155,7 +150,9 @@ export function parseDecimal(v: unknown, maxFraction: number): Parsed {
     const s = v.toFixed(maxFraction);
     return finishDecimal(s.includes('.') ? s.replace(/\.?0+$/, '') : s, maxFraction);
   }
-  let s = cellText(v).replace(/[₮$]|төгрөг|төг\.?|mnt/gi, '').replace(/\s+/g, '');
+  let s = cellText(v)
+    .replace(/[₮$]|төгрөг|төг\.?|mnt/gi, '')
+    .replace(/\s+/g, '');
   if (s === '') return { ok: true, value: null };
   if (s.includes(',')) {
     // «1,234,567.89» — таслалын дараа яг 3 орон
@@ -217,12 +214,12 @@ export function parseLocalDateTime(v: unknown): Parsed {
   const s = cellText(v);
   let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
   if (m) {
-    const r = fmt(+m[1]!, +m[2]!, +m[3]!, m[4] ? +m[4] : 12, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0);
+    const r = fmt(Number(m[1]), Number(m[2]), Number(m[3]), m[4] ? +m[4] : 12, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0);
     return r ? { ok: true, value: r } : { ok: false };
   }
   m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
   if (m) {
-    const r = fmt(+m[3]!, +m[2]!, +m[1]!, m[4] ? +m[4] : 12, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0);
+    const r = fmt(Number(m[3]), Number(m[2]), Number(m[1]), m[4] ? +m[4] : 12, m[5] ? +m[5] : 0, m[6] ? +m[6] : 0);
     return r ? { ok: true, value: r } : { ok: false };
   }
   return { ok: false };
@@ -286,7 +283,9 @@ function barcodeOf(v: unknown): Parsed {
 }
 
 function skuOf(v: unknown): Parsed {
-  const s = (typeof v === 'number' && Number.isInteger(v) ? v.toFixed(0) : cellText(v)).replace(/\s+/g, '').toUpperCase();
+  const s = (typeof v === 'number' && Number.isInteger(v) ? v.toFixed(0) : cellText(v))
+    .replace(/\s+/g, '')
+    .toUpperCase();
   if (s === '') return { ok: true, value: null };
   return SKU_RE.test(s) ? { ok: true, value: s } : { ok: false };
 }
@@ -354,7 +353,11 @@ export function normalizeRow(entity: ImportEntity, cells: readonly unknown[], ma
   if (entity === 'products') {
     if (normalized.name == null && normalized.sku == null && normalized.barcode == null) req('name');
   } else {
-    if (normalized.sku == null && normalized.barcode == null && !errors.some((e) => e.field === 'sku' || e.field === 'barcode'))
+    if (
+      normalized.sku == null &&
+      normalized.barcode == null &&
+      !errors.some((e) => e.field === 'sku' || e.field === 'barcode')
+    )
       errors.push({ field: 'sku', code: 'required' });
     for (const f of IMPORT_FIELDS[entity]) if (f.required) req(f.key);
   }
