@@ -187,3 +187,133 @@ check(
   res = await pinPost('5938');
   check('Шинэ PIN-ээр нэвтэрсэн', res.headers.get('location')?.endsWith(`/${slug}/dashboard`), String(res.status));
 }
+
+// 1.3 Салбар, касс, бүс, эрх: админ хуудсууд → салбарын менежер (PIN) зөвхөн өөрийн салбарыг харна → түр эрх.
+{
+  html = await (await get(`/${slug}/branches`)).text();
+  check('Салбар: хоосон төлөв', html.includes('Салбар бүртгээгүй'));
+  const [b1, b2] = [crypto.randomUUID(), crypto.randomUUID()];
+  let { error: be } = await sb.from('branches').insert([
+    { id: b1, organization_id: org.id, code: 'S01', name: 'Төв салбар', lat: 47.918, lng: 106.917 },
+    { id: b2, organization_id: org.id, code: 'S02', name: 'Зүүн салбар' },
+  ]);
+  check('2 салбар үүссэн', !be, be?.message ?? '');
+  ({ error: be } = await sb
+    .from('branches')
+    .insert({ id: crypto.randomUUID(), organization_id: org.id, code: 'S09', name: 'Гадаа', lat: 40.7, lng: -74 }));
+  check('Монголоос гадуурх координат татгалзсан', be?.code === '23514', be?.code ?? 'алдаагүй!');
+  ({ error: be } = await sb.from('devices').insert({
+    id: crypto.randomUUID(),
+    organization_id: org.id,
+    branch_id: b1,
+    code: 'K1',
+    name: '1-р касс',
+  }));
+  check('Касс үүссэн', !be, be?.message ?? '');
+  html = await (await get(`/${slug}/branches`)).text();
+  check(
+    'Салбарын жагсаалт',
+    html.includes('Төв салбар') && html.includes('Зүүн салбар') && html.includes('Шинэ салбар'),
+  );
+  html = await (await get(`/${slug}/branches/${b1}`)).text();
+  check(
+    'Салбарын хуудас: касс, байршил',
+    html.includes('S01-K1-000001') && html.includes('name="lat"') && html.includes('47.918'),
+  );
+  html = await (await get(`/${slug}/branches/new`)).text();
+  check('Шинэ салбар: дараагийн код S03', html.includes('value="S03"'));
+  html = await (await get(`/${slug}/members`)).text();
+  check('Эрх: хүмүүс', html.includes('Админ') && html.includes('Хүчинтэй эрх') && html.includes('(та)'));
+  html = await (await get(`/${slug}/members/roles`)).text();
+  check('Эрх: үүргүүд', html.includes('Салбарын менежер') && html.includes('Шинэ үүрэг'));
+  html = await (await get(`/${slug}/members/roles/new`)).text();
+  check('Шинэ үүрэг: зөвшөөрлүүд модулиар', html.includes('Үлдэгдэл') && html.includes('name="permissions"'));
+
+  // Маягтаар (JS-гүй POST) салбар нэмэх: server action + RLS (INSERT…RETURNING-гүй зам).
+  {
+    const page = await (await get(`/${slug}/branches/new`)).text();
+    const form = new FormData();
+    for (const m of page.matchAll(/<input type="hidden" name="(\$ACTION_[^"]+)"(?: value="([^"]*)")?/g))
+      form.append(m[1], (m[2] ?? '').replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+    const fields = { orgId: org.id, slug, code: 's03', name: 'Баруун салбар', kind: 'store', status: 'active' };
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    form.append('lat', '47.9');
+    form.append('lng', '106.85');
+    form.append('phone', '99112233');
+    const r3 = await fetch(`${APP}/${slug}/branches/new`, {
+      method: 'POST',
+      body: form,
+      headers: { cookie, origin: APP },
+      redirect: 'manual',
+    });
+    const { data: s3 } = await sb
+      .from('branches')
+      .select('code, phone, lat')
+      .eq('organization_id', org.id)
+      .eq('code', 'S03');
+    check(
+      'Маягтаар салбар нэмсэн (код томсгосон, утас +976)',
+      s3?.[0]?.phone === '+97699112233' && Number(s3?.[0]?.lat) === 47.9,
+      `${r3.status} ${JSON.stringify(s3)}`,
+    );
+  }
+
+  const { data: mgr, error: me } = await sb.rpc('create_staff_member', {
+    p_org: org.id,
+    p: { display_name: 'Смоук Менежер', username: 'smoke.mgr', pin: '6159', role: 'branch_manager', branch_id: b1 },
+  });
+  check('Салбарын менежер (S01) үүссэн', !me, me?.message ?? '');
+  const login = async (username, pin) => {
+    const body = await (await fetch(`${APP}/login/pin?org=${slug}`)).text();
+    const form = new FormData();
+    for (const m of body.matchAll(/<input type="hidden" name="(\$ACTION_[^"]+)"(?: value="([^"]*)")?/g))
+      form.append(m[1], (m[2] ?? '').replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+    form.append('org', slug);
+    form.append('username', username);
+    form.append('pin', pin);
+    const r2 = await fetch(`${APP}/login/pin?org=${slug}`, {
+      method: 'POST',
+      body: form,
+      headers: { origin: APP },
+      redirect: 'manual',
+    });
+    return r2.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0])
+      .filter((c) => !c.endsWith('='))
+      .join('; ');
+  };
+  const mcookie = await login('smoke.mgr', '6159');
+  const mget = (p) => fetch(APP + p, { headers: { cookie: mcookie }, redirect: 'manual' });
+  html = await (await mget(`/${slug}/branches`)).text();
+  check('Менежер зөвхөн S01-ийг харна', html.includes('Төв салбар') && !html.includes('Зүүн салбар'));
+  res = await mget(`/${slug}/branches/${b2}`);
+  check('Менежер S02-ийн хуудсанд орохгүй', res.status === 404, String(res.status));
+  html = await (await mget(`/${slug}/branches/${b1}`)).text();
+  check(
+    'Менежер касс нэмж чадна, салбар засахгүй',
+    html.includes('name="ebarimtPosNo"') && !html.includes('name="addressLine"'),
+  );
+  res = await mget(`/${slug}/members`);
+  check('Менежер «Эрх» хэсэгт орохгүй', res.status === 404, String(res.status));
+
+  const { data: roles } = await sb.from('roles').select('id, code').eq('organization_id', org.id);
+  const cashier = roles.find((x) => x.code === 'cashier').id;
+  const admin = roles.find((x) => x.code === 'admin').id;
+  let { error: ae } = await sb.rpc('assign_role', { p_org: org.id, p: { membership_id: mgr.id, role_id: admin } });
+  check('PIN дансанд админ эрх өгөхгүй', ae?.hint === 'roles.staff_admin', ae?.hint ?? 'алдаагүй!');
+  const until = new Date(Date.now() + 3 * 864e5).toISOString();
+  const { data: temp, error: te } = await sb.rpc('assign_role', {
+    p_org: org.id,
+    p: { membership_id: mgr.id, role_id: cashier, branch_id: b2, valid_until: until },
+  });
+  check('S02-т түр эрх олгосон', !te, te?.message ?? '');
+  html = await (await mget(`/${slug}/branches`)).text();
+  check('Түр эрхээр S02 харагдана', html.includes('Зүүн салбар'));
+  html = await (await get(`/${slug}/members/${mgr.id}`)).text();
+  check('Хүний хуудас: түр эрх, цуцлах', html.includes('Түр эрх') && html.includes('Цуцлах'));
+  ({ error: ae } = await sb.rpc('end_role_assignment', { p_assignment: temp.id }));
+  check('Түр эрх цуцалсан', !ae, ae?.message ?? '');
+  html = await (await mget(`/${slug}/branches`)).text();
+  check('Цуцалсны дараа S02 алга', !html.includes('Зүүн салбар'));
+}

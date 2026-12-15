@@ -1,4 +1,15 @@
-import { BarChart3, Boxes, FileUp, LayoutDashboard, Package, Settings, Store, TrendingUp, Users } from 'lucide-react';
+import {
+  BarChart3,
+  Boxes,
+  FileUp,
+  LayoutDashboard,
+  Package,
+  Settings,
+  ShieldCheck,
+  Store,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { AppShell, type NavItem } from '@/components/patterns/app-shell';
@@ -36,9 +47,14 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
     { href: `${base}/products`, label: t('nav.products'), Icon: Package, soonLabel: soon },
     { href: `${base}/stock`, label: t('nav.stock'), Icon: Boxes, soonLabel: soon },
     { href: `${base}/imports`, label: t('nav.imports'), Icon: FileUp, soonLabel: soon },
-    { href: `${base}/branches`, label: t('nav.branches'), Icon: Store, soonLabel: soon },
+    { href: `${base}/branches`, label: t('nav.branches'), Icon: Store },
     ...(ctx.permissions.includes('members.manage')
       ? [{ href: `${base}/staff`, label: t('nav.staff'), Icon: Users }]
+      : []),
+    ...(ctx.permissions.includes('members.manage') ||
+    ctx.branch_permissions.includes('members.manage') ||
+    ctx.permissions.includes('roles.manage')
+      ? [{ href: `${base}/members`, label: t('nav.access'), Icon: ShieldCheck }]
       : []),
     { href: `${base}/reports`, label: t('nav.reports'), Icon: BarChart3, soonLabel: soon },
     { href: `${base}/settings`, label: t('nav.settings'), Icon: Settings, soonLabel: soon },

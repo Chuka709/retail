@@ -35,7 +35,7 @@
 | Олон хэл | next-intl | 4.17.x | App Router, RSC дэмжлэг, монгол үндсэн | i18next |
 | Огноо | date-fns + @date-fns/tz | 4.4.x + 1.5.x | Asia/Ulaanbaatar бизнесийн өдөр, tree-shake | moment, dayjs |
 | График | recharts | 3.11.x | React-д ойр, хангалттай хөнгөн, токеноор өнгө | ECharts (~1 МБ), visx (их код) |
-| Газрын зураг | maplibre-gl + @vis.gl/react-maplibre | 6.22.x + 8.1.x | Төлбөргүй, вектор; react wrapper нь peer `maplibre-gl >=4` | Mapbox (төлбөртэй), Leaflet (растер) |
+| Газрын зураг | maplibre-gl | 6.22.x | Төлбөргүй, вектор. 1.3-т зөвхөн салбарын маягтад нэг цэг сонгоход шууд API (useEffect) хангалттай тул `@vis.gl/react-maplibre` wrapper-ийг одоохондоо нэмээгүй; дашбоардын олон цэгтэй газрын зурагт (1.6) хэрэг болбол нэмнэ | Mapbox (төлбөртэй), Leaflet (растер) |
 | Газрын зургийн tile | OpenFreeMap (эхлээд) → Монголын PMTiles (нөөц) | pmtiles 4.5.x | OpenFreeMap: түлхүүргүй, хязгааргүй, арилжаанд үнэгүй, гэхдээ SLA-гүй; иймд Монголын хэсгийг PMTiles болгож Storage-д нөөц байлгана | OSM-ийн tile сервер (их ачааллыг хориглодог) |
 | CSV | papaparse | 5.7.x | Worker дотор урсгалаар уншина | – |
 | Excel унших/бичих | read-excel-file / write-excel-file | 9.3.x / 4.1.x | Жижиг, идэвхтэй | SheetJS npm 0.18.5 (2022 оноос шинэчлэгдээгүй, мэдэгдэж буй CVE), exceljs (2024-12-оос хойш шинэчлэгдээгүй) |
@@ -108,7 +108,7 @@
     "@date-fns/tz": "1.5.0",
     "recharts": "3.11.3",
     "maplibre-gl": "6.22.0",
-    "@vis.gl/react-maplibre": "8.1.3",
+    "@vis.gl/react-maplibre": "8.1.3", // 1.3-т нэмээгүй, дашбоардын газрын зурагт
     "pmtiles": "4.5.0",
     "papaparse": "5.7.1",
     "read-excel-file": "9.3.27",
