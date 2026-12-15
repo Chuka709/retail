@@ -250,7 +250,7 @@ begin
          case when jsonb_typeof(x -> 'errors') = 'array' and jsonb_array_length(x -> 'errors') > 0
               then x -> 'errors' end
     from jsonb_array_elements(p_rows) x
-   where (x ->> 'row_no')::int between 1 and b.total_rows + 1
+   where (x ->> 'row_no')::int between 1 and 1000000
   on conflict (batch_id, row_no) do nothing;
   get diagnostics v_n = row_count;
   return v_n;
