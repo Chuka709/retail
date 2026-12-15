@@ -178,7 +178,8 @@ Biome-д дүрэм: `bg-[#…]`, `text-[13px]` гэх мэт дурын утг�
 ## 8. Газрын зураг, график
 
 - MapLibre 6 — `next/dynamic(…, {ssr:false})`, зөвхөн дашбоардын газрын зураг, салбарын маягтад ачаална. Салбарын маягт (1.3) шууд `maplibre-gl` ашиглана (`features/branches/components/location-map.tsx`); wrapper-ийг дашбоардын газрын зурагт нэмнэ.
-- CSP нэмэх үед: `connect-src https://tiles.openfreemap.org`, `worker-src blob:` (MapLibre-ийн worker), `img-src blob: data:`.
+- MapLibre 6 bundler дотор worker-оо өөрөө олдоггүй: `setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString())` заавал (үгүй бол газрын зураг хар/хоосон).
+- CSP нэмэх үед: `connect-src https://tiles.openfreemap.org`, `worker-src 'self'` (worker өөрийн домэйноос), `img-src blob: data:`.
 - Хэв маяг OpenFreeMap (light/dark 2 хэв маяг), тасарвал Storage дахь PMTiles.
 - Хаяг хайх (geocoding) үнэгүй найдвартай эх байхгүй тул салбарын байршлыг: (1) газрын зураг дээр дарж тавих, (2) Google Maps-ийн холбоос буулгахад координатыг задлах, (3) координат шууд бичих.
 - recharts 3 — dynamic import. Өнгө нь semantic токен; цуврал 6-аас олон бол «Бусад»-д нэгтгэнэ.
