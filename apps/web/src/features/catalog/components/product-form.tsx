@@ -7,6 +7,7 @@ import { useActionState, useMemo, useRef, useState } from 'react';
 import { describedBy, FormField } from '@/components/patterns/form-field';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Input, Select, Textarea } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { cn } from '@/lib/cn';
 import { flattenTree } from '../lib/tree';
 import { type FormState, saveProductAction } from '../server/actions';
@@ -103,12 +104,10 @@ export function ProductForm({
   const cellErr = (i: number, f: string) => err(`variants.${i}.${f}`);
   const priceCell = (row: VariantRow, i: number, id: string) =>
     canPrice ? (
-      <Input
+      <MoneyInput
         id={id}
         value={row.price}
-        onChange={(e) => setVariant(i, { price: e.target.value })}
-        inputMode="decimal"
-        autoComplete="off"
+        onValueChange={(price) => setVariant(i, { price })}
         placeholder="0"
         className="num text-right"
         aria-invalid={!!cellErr(i, 'price')}
@@ -314,11 +313,10 @@ export function ProductForm({
                         </td>
                         <td className="px-3 py-2">
                           {canPrice ? (
-                            <Input
+                            <MoneyInput
                               aria-label={t('catalog.price')}
                               value={row.price}
-                              onChange={(e) => setVariant(i, { price: e.target.value })}
-                              inputMode="decimal"
+                              onValueChange={(price) => setVariant(i, { price })}
                               placeholder="0"
                               className="num h-9 text-right"
                               aria-invalid={!!cellErr(i, 'price')}

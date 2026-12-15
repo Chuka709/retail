@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from '../lib/list-params';
 import 'server-only';
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
@@ -37,8 +38,6 @@ export type SearchParams = {
   archived?: boolean;
   page?: number;
 };
-
-export const PAGE_SIZE = 50;
 
 export const searchProducts = cache(
   async (orgId: string, s: SearchParams): Promise<{ items: ProductListItem[]; hasMore: boolean }> => {

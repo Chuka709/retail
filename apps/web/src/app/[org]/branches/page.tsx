@@ -1,3 +1,4 @@
+import { formatNumber } from '@retail/shared/number';
 import { MapPin, Plus, Store } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -160,7 +161,7 @@ export default async function BranchesPage({ params, searchParams }: PageProps<'
                             {place || b.province || '—'}
                           </span>
                         </td>
-                        <td className="num px-4 py-3 text-right">{b.device_count}</td>
+                        <td className="num px-4 py-3 text-right">{formatNumber(b.device_count)}</td>
                         <td className="px-4 py-3">
                           <span
                             className={cn(

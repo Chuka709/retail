@@ -370,6 +370,20 @@ check(
     html = await (await get(`/${slug}/products?q=ugui`)).text();
     check('Илэрцгүй хайлт', html.includes('Илэрц олдсонгүй'));
 
+    // Бичих явцад хайх: хөтөч Supabase руу шууд (хэрэглэгчийн сешн + RLS), 20 мөрөөр.
+    const { data: live, error: le } = await sb.rpc('search_products', {
+      p_org: org.id,
+      p: { q: 'tsamts', limit: 20, offset: 0 },
+    });
+    check(
+      'Шууд хайлт (хэрэглэгчийн эрхээр)',
+      !le && live?.items?.[0]?.name === 'Цамц хөвөн' && live.has_more === false && !('cost' in live.items[0]),
+      le?.message ?? JSON.stringify(live)?.slice(0, 120),
+    );
+    const anon = createServerClient(URL_, KEY, { cookies: { getAll: () => [], setAll: () => {} } });
+    const { data: ad, error: ae } = await anon.rpc('search_products', { p_org: org.id, p: { q: 'tsamts' } });
+    check('Шууд хайлт: нэвтрээгүй хүнд хаалттай', !!ae && !ad, ae?.code ?? JSON.stringify(ad));
+
     html = await (await get(`/${slug}/products/${productId}`)).text();
     check(
       'Барааны хуудас: SKU томсгосон, салбарын үнэ, түүх',
@@ -378,6 +392,7 @@ check(
         html.includes('Үнийн түүх') &&
         html.includes('Төв салбар'),
     );
+    check('Үнийн талбар таслалтай (25,000)', html.includes('value="25,000"'));
     const { data: vs } = await sb.from('product_variants').select('id, sku').eq('product_id', productId);
     const vm = vs.find((x) => x.sku === 'TS-M').id;
     const { error: pe } = await sb.rpc('set_variant_price', {
