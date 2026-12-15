@@ -375,7 +375,9 @@ check(
     const sj = res.status === 200 ? await res.json() : null;
     check(
       'Хайлтын API (JSON, кэшгүй)',
-      sj?.items?.[0]?.name === 'Цамц хөвөн' && sj.hasMore === false && /no-store/.test(res.headers.get('cache-control') ?? ''),
+      sj?.items?.[0]?.name === 'Цамц хөвөн' &&
+        sj.hasMore === false &&
+        /no-store/.test(res.headers.get('cache-control') ?? ''),
       `${res.status} ${JSON.stringify(sj)?.slice(0, 120)}`,
     );
     res = await get(`/no-such-org-${Date.now() % 1000}/products/search?q=ab`);
