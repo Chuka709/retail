@@ -5,7 +5,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/cn';
 import { createClient } from '@/lib/supabase/browser';
-import { type ProductHit, searchProducts } from '../lib/client';
+
+type ProductHit = { id: string; name: string; kind: string; variant_count: number; sku: string | null };
+
+/** Каталогийн search_products (invoker, RLS) — 8 мөр, өртөггүй, хөтчөөс шууд. */
+async function searchProducts(orgId: string, q: string, signal: AbortSignal): Promise<ProductHit[]> {
+  const { data, error } = await createClient()
+    .rpc('search_products', { p_org: orgId, p: { q, archived: false, limit: 8, offset: 0 } })
+    .abortSignal(signal);
+  if (error || !data) throw error ?? new Error('search_failed');
+  return (data as { items: ProductHit[] }).items;
+}
 
 export type PickedVariant = {
   variantId: string;
@@ -19,20 +29,26 @@ type Variant = { id: string; sku: string; name: string | null; archived_at: stri
 
 /**
  * Бараа сонгох: нэр, SKU, бар кодоор бичих явцад хайна (каталогийн хайлттай ижил, хөтчөөс шууд).
- * Нэг хувилбартай бол шууд сонгоно, олон бол хувилбарыг нь гаргана. Үнийг салбарынхаар нь авна.
+ * Нэг хувилбартай бол шууд сонгоно, олон бол хувилбарыг нь гаргана. Үнийг салбарынхаар нь авна
+ * (withPrice=false бол үнэ асуухгүй). goodsOnly: үйлчилгээг (үлдэгдэлгүй) жагсаалтаас хасна.
+ * Гар оруулга (imports) ба үлдэгдэл (stock) хоёр хуваалцана.
  */
 export function VariantPicker({
   orgId,
   branchId,
   onPick,
   disabled,
+  withPrice = true,
+  goodsOnly = false,
 }: {
   orgId: string;
   branchId: string;
   onPick: (v: PickedVariant) => void;
   disabled?: boolean;
+  withPrice?: boolean;
+  goodsOnly?: boolean;
 }) {
-  const t = useTranslations('imports.manual');
+  const t = useTranslations('variantPicker');
   const listId = useId();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ProductHit[]>([]);
@@ -57,7 +73,7 @@ export function VariantPicker({
       try {
         const r = await searchProducts(orgId, query, ctrl.signal);
         if (ctrl.signal.aborted) return;
-        setItems(r);
+        setItems(goodsOnly ? r.filter((p) => p.kind === 'goods') : r);
         setStatus('idle');
         setOpen(true);
       } catch {
@@ -65,9 +81,10 @@ export function VariantPicker({
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [q, orgId]);
+  }, [q, orgId, goodsOnly]);
 
   async function priceFor(productId: string): Promise<Map<string, string>> {
+    if (!withPrice) return new Map();
     const { data } = await createClient()
       .from('open_prices')
       .select('variant_id,branch_id,price')

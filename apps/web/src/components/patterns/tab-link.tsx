@@ -5,10 +5,11 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 /** Хуудасны доторх таб (доогуур зураастай). except: энэ замын доорх хуудсууд өөр табынх. */
-export function TabLink({ href, except, children }: { href: string; except?: string; children: ReactNode }) {
+export function TabLink({ href, except, children }: { href: string; except?: string | string[]; children: ReactNode }) {
   const path = usePathname();
   const under = path === href || path.startsWith(`${href}/`);
-  const active = under && !(except && (path === except || path.startsWith(`${except}/`)));
+  const ex = except === undefined ? [] : Array.isArray(except) ? except : [except];
+  const active = under && !ex.some((e) => path === e || path.startsWith(`${e}/`));
   return (
     <Link
       href={href}

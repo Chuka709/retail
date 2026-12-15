@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { OnboardingChecklist, StatCard } from '@/features/dashboard';
 import { getSessionContext } from '@/features/organizations/server';
+import { getStockAlerts, StockAlertsCard } from '@/features/stock/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('dashboard');
@@ -20,6 +21,8 @@ export default async function DashboardPage({ params }: PageProps<'/[org]/dashbo
   const t = await getTranslations('dashboard');
   const noData = t('noData');
   const branches = ctx.branches.length;
+  const canStock = ctx.permissions.includes('stock.view') || ctx.branch_permissions.includes('stock.view');
+  const alerts = canStock ? await getStockAlerts(ctx.organization.id) : [];
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -30,6 +33,7 @@ export default async function DashboardPage({ params }: PageProps<'/[org]/dashbo
         <StatCard label={t('avgReceipt')} value={null} noDataLabel={noData} />
         <StatCard label={t('branches')} value={branches > 0 ? String(branches) : null} noDataLabel={noData} />
       </section>
+      {alerts.length ? <StockAlertsCard alerts={alerts} base={`/${slug}/stock`} /> : null}
       <OnboardingChecklist
         items={[
           { key: 'branch', done: branches > 0 },
