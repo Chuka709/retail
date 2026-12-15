@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isWeakPin, newPassword, normalizeUsername, pinLogin, staffCreate } from '../src/schemas/auth';
+import { extractOrgSlug, isWeakPin, newPassword, normalizeUsername, pinLogin, staffCreate } from '../src/schemas/auth';
 
 describe('isWeakPin', () => {
   it('rejects repeats, sequences and bad format', () => {
@@ -57,5 +57,22 @@ describe('newPassword', () => {
     expect(newPassword.safeParse({ password: 'short', confirm: 'short' }).success).toBe(false);
     expect(newPassword.safeParse({ password: 'long-enough-1', confirm: 'other' }).success).toBe(false);
     expect(newPassword.safeParse({ password: 'long-enough-1', confirm: 'long-enough-1' }).success).toBe(true);
+  });
+});
+
+describe('extractOrgSlug', () => {
+  it('takes the slug out of a pasted link', () => {
+    expect(extractOrgSlug('https://retail-henna.vercel.app/login/pin?org=munkhly')).toBe('munkhly');
+    expect(extractOrgSlug('  https://example.com/Munkhly/dashboard ')).toBe('munkhly');
+    expect(extractOrgSlug('/login/pin?org=nomin-holding&x=1')).toBe('nomin-holding');
+  });
+  it('keeps a plain slug and leaves bad input for validation', () => {
+    expect(extractOrgSlug(' Munkhly ')).toBe('munkhly');
+    expect(pinLogin.safeParse({ org: 'https://example.com/login/pin', username: 'bold', pin: '4827' }).success).toBe(
+      false,
+    );
+    expect(pinLogin.parse({ org: 'https://x.app/login/pin?org=munkhly', username: 'bold', pin: '4827' }).org).toBe(
+      'munkhly',
+    );
   });
 });
