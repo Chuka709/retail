@@ -197,8 +197,9 @@ select is((select (x ->> 'low')::int from jsonb_array_elements(public.stock_aler
 -- ---------------------------------------------------------------------
 -- Тооллого
 -- ---------------------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000b0003","role":"authenticated"}', true);
 select throws_ok($$ select public.stocktake_start((select org_a from ids), jsonb_build_object('branch_id', (select s01 from ids))) $$,
-  '42501', null, '35. Админ үүрэгт stock.count анхнаасаа байхгүй');
+  '42501', null, '35. кассчин тооллого эхлүүлэхгүй (stock.count байхгүй)');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000b0004","role":"authenticated"}', true);
 insert into st select 'tk', to_jsonb(public.stocktake_start((select org_a from ids), jsonb_build_object('branch_id', (select s01 from ids))));
 select throws_ok($$ select public.stocktake_start((select org_a from ids), jsonb_build_object('branch_id', (select s01 from ids))) $$,
@@ -262,8 +263,8 @@ select ok((select (v ->> 'line_count')::int = jsonb_array_length(v -> 'lines')
 select is(public.stocktakes_list((select org_a from ids)) -> 'items' -> 0 ->> 'status', 'posted',
   '49. тооллогын жагсаалт');
 select is((select x ->> 'can_count' || '/' || (x ->> 'can_post') from (select public.stocktake_get((select org_a from ids),
-  (select (v #>> '{}')::uuid from st where k = 'tk')) as x) s), 'false/true',
-  '50. админ: тоолох эрхгүй, батлах эрхтэй');
+  (select (v #>> '{}')::uuid from st where k = 'tk')) as x) s), 'true/true',
+  '50. админ: тоолох, батлах эрхтэй');
 
 select * from finish();
 rollback;
