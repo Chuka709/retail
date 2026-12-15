@@ -33,6 +33,8 @@ r = await sb.auth.verifyOtp({ email, token: code, type: 'email' });
 check('Код баталгаажсан', !r.error, r.error?.message ?? '');
 const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
 const get = (p) => fetch(APP + p, { headers: { cookie }, redirect: 'manual' });
+// loading.tsx-тэй хуудсанд Next урсгалаар хариулдаг тул notFound() нь 200 + 404 fallback болж ирнэ.
+const is404 = async (r) => r.status === 404 || (await r.text()).includes('NEXT_HTTP_ERROR_FALLBACK;404');
 
 let res = await get('/');
 check(
@@ -173,7 +175,7 @@ check(
   res = await sget(`/${slug}/dashboard`);
   check('Ажилтан самбар үзнэ', res.status === 200, String(res.status));
   res = await sget(`/${slug}/staff`);
-  check('Ажилтан «Ажилтнууд» хуудсанд орохгүй', res.status === 404, String(res.status));
+  check('Ажилтан «Ажилтнууд» хуудсанд орохгүй', await is404(res), String(res.status));
   res = await sget('/onboarding/1');
   check('Ажилтан байгууллага бүртгэхгүй', res.headers.get('location')?.endsWith('/'), res.headers.get('location'));
 
@@ -288,14 +290,14 @@ check(
   html = await (await mget(`/${slug}/branches`)).text();
   check('Менежер зөвхөн S01-ийг харна', html.includes('Төв салбар') && !html.includes('Зүүн салбар'));
   res = await mget(`/${slug}/branches/${b2}`);
-  check('Менежер S02-ийн хуудсанд орохгүй', res.status === 404, String(res.status));
+  check('Менежер S02-ийн хуудсанд орохгүй', await is404(res), String(res.status));
   html = await (await mget(`/${slug}/branches/${b1}`)).text();
   check(
     'Менежер касс нэмж чадна, салбар засахгүй',
     html.includes('name="ebarimtPosNo"') && !html.includes('name="addressLine"'),
   );
   res = await mget(`/${slug}/members`);
-  check('Менежер «Эрх» хэсэгт орохгүй', res.status === 404, String(res.status));
+  check('Менежер «Эрх» хэсэгт орохгүй', await is404(res), String(res.status));
 
   const { data: roles } = await sb.from('roles').select('id, code').eq('organization_id', org.id);
   const cashier = roles.find((x) => x.code === 'cashier').id;
@@ -316,4 +318,89 @@ check(
   check('Түр эрх цуцалсан', !ae, ae?.message ?? '');
   html = await (await mget(`/${slug}/branches`)).text();
   check('Цуцалсны дараа S02 алга', !html.includes('Зүүн салбар'));
+
+  // 1.4 Каталог: хоосон төлөв → маягтаар бараа (2 хувилбар, үнэ) → хайлт (латин галиг) → салбарын үнэ → менежер зөвхөн харна.
+  {
+    html = await (await get(`/${slug}/products`)).text();
+    check('Бараа: хоосон төлөв', html.includes('Бараа бүртгэгдээгүй байна'));
+    html = await (await get(`/${slug}/products/setup`)).text();
+    check('Ангилал, брэнд, нэгж хуудас', html.includes('Хэмжих нэгж') && html.includes('хайрцаг'));
+    const { data: units } = await sb.from('units').select('id, code').eq('organization_id', org.id);
+    const pc = units.find((u) => u.code === 'ш').id;
+    const box = units.find((u) => u.code === 'хайрцаг').id;
+    const catId = crypto.randomUUID();
+    const { error: ce } = await sb.from('categories').insert({ id: catId, organization_id: org.id, name: 'Хувцас' });
+    check('Ангилал нэмсэн', !ce, ce?.message ?? '');
+
+    const page = await (await get(`/${slug}/products/new`)).text();
+    check('Шинэ барааны маягт', page.includes('Өнгө, размер нэмэх') && page.includes('Хувцас'));
+    const form = new FormData();
+    for (const m of page.matchAll(/<input type="hidden" name="(\$ACTION_[^"]+)"(?: value="([^"]*)")?/g))
+      form.append(m[1], (m[2] ?? '').replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+    const fields = {
+      orgId: org.id,
+      slug,
+      canPrice: '1',
+      name: 'Цамц хөвөн',
+      kind: 'goods',
+      categoryId: catId,
+      baseUnitId: pc,
+      vatType: 'standard',
+      trackStock: 'on',
+      variants: JSON.stringify([
+        { name: 'Цагаан / M', sku: 'ts-m', barcodes: '4865000000017', price: '25,000' },
+        { name: 'Цагаан / L', sku: '', barcodes: '', price: '27000' },
+      ]),
+      packs: JSON.stringify([{ unitId: box, factor: '12' }]),
+    };
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    const r4 = await fetch(`${APP}/${slug}/products/new`, {
+      method: 'POST',
+      body: form,
+      headers: { cookie, origin: APP },
+      redirect: 'manual',
+    });
+    const productId = r4.headers.get('location')?.match(/products\/([0-9a-f-]{36})/)?.[1];
+    check('Маягтаар бараа нэмсэн → барааны хуудас', !!productId, `${r4.status} ${r4.headers.get('location')}`);
+
+    html = await (await get(`/${slug}/products?q=tsamts`)).text();
+    check('Латин галигаар хайлт (tsamts → цамц)', html.includes('Цамц хөвөн') && html.includes('25,000₮ – 27,000₮'));
+    html = await (await get(`/${slug}/products?q=4865000000017`)).text();
+    check('Бар кодоор хайлт', html.includes('Цамц хөвөн'));
+    html = await (await get(`/${slug}/products?q=ugui`)).text();
+    check('Илэрцгүй хайлт', html.includes('Илэрц олдсонгүй'));
+
+    html = await (await get(`/${slug}/products/${productId}`)).text();
+    check(
+      'Барааны хуудас: SKU томсгосон, салбарын үнэ, түүх',
+      html.includes('TS-M') &&
+        html.includes('Салбарын үнэ') &&
+        html.includes('Үнийн түүх') &&
+        html.includes('Төв салбар'),
+    );
+    const { data: vs } = await sb.from('product_variants').select('id, sku').eq('product_id', productId);
+    const vm = vs.find((x) => x.sku === 'TS-M').id;
+    const { error: pe } = await sb.rpc('set_variant_price', {
+      p_org: org.id,
+      p: { variant_id: vm, branch_id: b1, price: '23000' },
+    });
+    check('Салбарын тусгай үнэ тавьсан', !pe, pe?.message ?? '');
+    const { data: op } = await sb.from('open_prices').select('branch_id, price').eq('variant_id', vm);
+    check('Одоогийн үнэ: үндсэн + салбарын', op?.length === 2, JSON.stringify(op));
+
+    html = await (await mget(`/${slug}/products`)).text();
+    check(
+      'Менежер барааг харна, нэмэх товчгүй',
+      html.includes('Цамц хөвөн') && !html.includes(`href="/${slug}/products/new"`),
+    );
+    res = await mget(`/${slug}/products/new`);
+    check('Менежер шинэ бараа нэмэх хуудсанд орохгүй', await is404(res), String(res.status));
+    html = await (await mget(`/${slug}/products/${productId}`)).text();
+    check(
+      'Менежерт маягт идэвхгүй, хадгалах товчгүй',
+      html.includes('<fieldset disabled=""') && !/>Хадгалах<\/button>/.test(html),
+    );
+    const { error: me2 } = await sb.rpc('search_products', { p_org: org.id, p: { q: 'tsamts' } });
+    check('search_products RPC', !me2, me2?.message ?? '');
+  }
 }

@@ -10,7 +10,8 @@
     "./result": "./src/result.ts",
     "./schemas/organization": "./src/schemas/organization.ts",
     "./schemas/auth": "./src/schemas/auth.ts",
-    "./schemas/branch": "./src/schemas/branch.ts"
+    "./schemas/branch": "./src/schemas/branch.ts",
+    "./schemas/catalog": "./src/schemas/catalog.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
