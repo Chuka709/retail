@@ -1,7 +1,7 @@
 'use server';
 import 'server-only';
 import { fail, type Result } from '@retail/shared/result';
-import { pinLogin } from '@retail/shared/schemas/auth';
+import { extractOrgSlug, pinLogin } from '@retail/shared/schemas/auth';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -35,7 +35,8 @@ export async function pinLoginAction(_prev: PinState, form: FormData): Promise<P
     org: form.get('org')?.toString() ?? '',
     username: form.get('username')?.toString() ?? '',
   };
-  const values = { org: raw.org, username: raw.username };
+  // Бүтэн хаяг хуулсан бол маягтад URL нэрийг нь буцааж харуулна.
+  const values = { org: extractOrgSlug(raw.org), username: raw.username };
   const parsed = pinLogin.safeParse({ ...raw, pin: form.get('pin')?.toString() ?? '' });
   if (!parsed.success) {
     return { ...fail('validation', z.flattenError(parsed.error).fieldErrors as Record<string, string[]>), values };
