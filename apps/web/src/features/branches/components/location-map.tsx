@@ -12,6 +12,12 @@ const STYLES = {
   light: 'https://tiles.openfreemap.org/styles/positron',
   dark: 'https://tiles.openfreemap.org/styles/dark',
 } as const;
+/**
+ * MapLibre v6: bundler (Next/Turbopack) дотор worker-ийн замыг өөрөө олж чаддаггүй тул
+ * vector tile задлагдахгүй, газрын зураг хоосон/хар харагддаг. Албан ёсны Next.js заавраар
+ * worker-ийг bundler-ээр тусад нь гаргаж, замыг нь заана (өөрийн домэйноос, blob шаардахгүй).
+ */
+const WORKER_URL = new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString();
 const UB: [number, number] = [106.917, 47.918];
 const MN_BOUNDS: [[number, number], [number, number]] = [
   [86.5, 41.0],
@@ -69,6 +75,7 @@ export default function LocationMap({
     let cancelled = false;
     void import('maplibre-gl').then((ml) => {
       if (cancelled || !box.current) return;
+      ml.setWorkerUrl(WORKER_URL);
       markerCtor.current = ml.Marker;
       const start = initial();
       const m = new ml.Map({
