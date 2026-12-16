@@ -1,6 +1,7 @@
 'use client';
 import { formatNumber } from '@retail/shared/number';
 import { LoaderCircle } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 import { VariantPicker } from '@/components/patterns/variant-picker';
@@ -21,6 +22,7 @@ export function UnknownPanel({
   options,
   version,
   busy,
+  branchesHref,
   onReplace,
 }: {
   batchId: string;
@@ -28,6 +30,7 @@ export function UnknownPanel({
   options: FixOptions;
   version: number;
   busy: boolean;
+  branchesHref: string;
   onReplace: (r: Replace) => void;
 }) {
   const t = useTranslations('imports');
@@ -60,6 +63,17 @@ export function UnknownPanel({
           {t('fix.unknownTitle')}
         </h2>
         <p className="text-sm text-muted">{t('fix.unknownLead')}</p>
+        {items.some((x) => x.field === 'branch') ? (
+          <p className="text-sm text-muted">
+            {t.rich('fix.branchHint', {
+              link: (c) => (
+                <Link href={branchesHref} className="text-primary underline-offset-2 hover:underline">
+                  {c}
+                </Link>
+              ),
+            })}
+          </p>
+        ) : null}
       </div>
       <ul className="flex flex-col divide-y divide-border">
         {items.map((it) => (

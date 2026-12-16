@@ -16,6 +16,7 @@ import {
   type FixPayload,
   fetchAllErrorRows,
   fetchRows,
+  fetchStillErrors,
   fixRows,
   type RowStatus,
   rollbackBatch,
@@ -28,6 +29,7 @@ import { RowEditor } from './row-editor';
 import { UnknownPanel } from './unknown-panel';
 
 type Filter = 'all' | RowStatus;
+type FixResult = { total: number; still: BatchRow[] } | null;
 type Work = { label: 'validate' | 'commit' | 'rollback'; done: number; total: number } | null;
 
 const COLS: Record<ImportEntity, ImportField[]> = {
@@ -70,6 +72,7 @@ export function BatchView({
   const [downloading, setDownloading] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
+  const [fixResult, setFixResult] = useState<FixResult>(null);
   const req = useRef(0);
 
   const entity = batch.entity;
@@ -102,13 +105,19 @@ export function BatchView({
   /** Засвар, алгасалтыг нэг дуудлагаар хадгалаад нөлөөлсөн мөрүүдийг л дахин шалгана. */
   async function fix(p: FixPayload) {
     setError(null);
+    setFixResult(null);
     setWork({ label: 'validate', done: 0, total: batch.total_rows });
     try {
       const r = await fixRows(batch.id, p);
       if (r.status === 'parsing') {
         await validateBatch(batch.id, (done, total) => setWork({ label: 'validate', done, total }));
       }
-      setEditing(null);
+      // Засагдсан мөрүүдээс алдаатай хэвээр үлдсэнийг тайлбарлана (жишээ нь салбар солиход файлд давхардах).
+      const touched = p.skip || p.unskip ? [] : (r.rows ?? []);
+      const still = await fetchStillErrors(batch.id, touched);
+      if (touched.length > 0) setFixResult({ total: touched.length, still });
+      // Нэг мөрийг засаад алдаатай хэвээр бол маягтыг нээлттэй үлдээж шинэ алдааг нь харуулна.
+      if (!(p.rows?.length === 1 && still.some((x) => x.row_no === p.rows?.[0]?.row_no))) setEditing(null);
       setVersion((v) => v + 1);
       router.refresh();
     } catch (err) {
@@ -267,9 +276,12 @@ export function BatchView({
             options={fixOptions}
             version={version}
             busy={!!work}
+            branchesHref={listHref.replace(/\/imports$/, '/branches')}
             onReplace={(replace) => void fix({ replace })}
           />
         ) : null}
+
+        {fixResult && !work ? <FixNotice result={fixResult} errorText={errorText} /> : null}
 
         {work ? (
           <ProgressBar
@@ -454,6 +466,7 @@ export function BatchView({
                         <tr>
                           <td colSpan={COLS[entity].length + 3} className="bg-surface-sunken p-3">
                             <RowEditor
+                              key={`${r.row_no}:${JSON.stringify(r.raw)}:${JSON.stringify(r.errors)}`}
                               entity={entity}
                               row={r}
                               orgId={orgId}
@@ -489,6 +502,48 @@ export function BatchView({
           ) : null}
         </Card>
       ) : null}
+    </div>
+  );
+}
+
+function FixNotice({
+  result,
+  errorText,
+}: {
+  result: { total: number; still: BatchRow[] };
+  errorText: (e: RowError[] | null) => string;
+}) {
+  const t = useTranslations('imports');
+  const fixed = result.total - result.still.length;
+  if (result.still.length === 0) {
+    return (
+      <p role="status" className="rounded-sm bg-success-bg px-4 py-3 text-sm">
+        {t('fix.resultOk', { n: formatNumber(fixed) })}
+      </p>
+    );
+  }
+  const reasons = [...new Set(result.still.map((r) => errorText(r.errors)))].slice(0, 3);
+  const dup = result.still.some((r) => (r.errors ?? []).some((e) => e.code === 'dup_in_file'));
+  return (
+    <div role="status" className="flex flex-col gap-1 rounded-sm bg-warning-bg px-4 py-3">
+      <p className="text-sm font-medium">
+        {t('fix.resultStill', { n: formatNumber(result.total), m: formatNumber(result.still.length) })}
+      </p>
+      <ul className="flex flex-col gap-0.5 text-sm text-muted">
+        {reasons.map((x) => (
+          <li key={x}>
+            {t('fix.rowsN', {
+              rows: result.still
+                .filter((r) => errorText(r.errors) === x)
+                .map((r) => r.row_no)
+                .slice(0, 8)
+                .join(', '),
+            })}{' '}
+            {x}
+          </li>
+        ))}
+      </ul>
+      {dup ? <p className="text-sm text-muted">{t('fix.dupHint')}</p> : null}
     </div>
   );
 }

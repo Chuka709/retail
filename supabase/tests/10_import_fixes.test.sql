@@ -1,6 +1,6 @@
 -- Импортын алдаатай мөрийг газар дээр нь засах: мөр засах, олдоогүй утгыг бүх мөрт солих, алгасах, эрх, төлөв.
 begin;
-select plan(24);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000c0001', 'owner-fix@example.mn'),
@@ -93,11 +93,17 @@ select pg_temp.batch('s', 'stock', '[
 select is(public.import_unknown_values(pg_temp.b('s')),
   '[{"field":"branch","value":"S02","count":2},{"field":"sku","value":"XXX-9","count":1}]'::jsonb,
   '17. олдоогүй салбар 2 мөр, бараа 1 мөр');
-select is((public.import_fix_rows(pg_temp.b('s'), '{"replace":{"field":"branch","from":"S02","to":"S01"}}') ->> 'changed')::int, 2,
-  '18. салбарыг 2 мөрт солино');
+select is(public.import_fix_rows(pg_temp.b('s'), '{"replace":{"field":"branch","from":"S02","to":"S01"}}') - 'status',
+  '{"changed":2,"rows":[3,4]}'::jsonb,
+  '18. салбарыг 2 мөрт солино, засагдсан мөрийн дугаарыг буцаана');
 select public.import_validate(pg_temp.b('s'));
 select is(array[pg_temp.st('s', 3), pg_temp.st('s', 4)], array['error', 'new'],
   '19. S01 болсон мөр 3 нь мөр 2-той давхардана, мөр 4 шинэ');
+select is((select errors from public.import_rows where batch_id = pg_temp.b('s') and row_no = 3),
+  '[{"field":"sku","code":"dup_in_file"}]'::jsonb, '19a. мөр 3-ын шинэ алдаа: файлд давхардсан (хөтөч хэрэглэгчид тайлбарлана)');
+select is(public.import_fix_rows(pg_temp.b('s'), '{"rows":[{"row_no":3,"raw":{"branch":"S01","sku":"CAI-1","qty":"4"},"normalized":{"branch":"S01","sku":"CAI-1","qty":"4"}}]}') -> 'rows',
+  '[3]'::jsonb, '19b. мөр засахад тэр мөрийн дугаарыг буцаана');
+select public.import_validate(pg_temp.b('s'));
 
 -- ---------------------------------------------------------------------
 -- Борлуулалт: олдоогүй барааг солиход баримтын бусад мөр ч дахин шалгагдана
