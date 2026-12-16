@@ -154,7 +154,22 @@ export type FixPayload = {
   unskip?: number[];
 };
 export const fixRows = (batchId: string, p: FixPayload) =>
-  rpc<{ changed: number; status: string }>('import_fix_rows', { p_batch: batchId, p });
+  rpc<{ changed: number; status: string; rows?: number[] }>('import_fix_rows', { p_batch: batchId, p });
+
+/** Засварын дараа: засагдсан мөрүүдээс алдаатай хэвээр үлдсэнийг л уншина (≤ 200 мөр, egress бага). */
+export async function fetchStillErrors(batchId: string, rowNos: number[]): Promise<BatchRow[]> {
+  if (rowNos.length === 0) return [];
+  const { data, error } = await createClient()
+    .from('import_rows')
+    .select('row_no,status,raw,normalized,errors')
+    .eq('batch_id', batchId)
+    .eq('status', 'error')
+    .in('row_no', rowNos.slice(0, 200))
+    .order('row_no')
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []) as BatchRow[];
+}
 
 export type UnknownValue = { field: 'branch' | 'unit' | 'sku'; value: string; count: number };
 export const unknownValues = (batchId: string) => rpc<UnknownValue[]>('import_unknown_values', { p_batch: batchId });
