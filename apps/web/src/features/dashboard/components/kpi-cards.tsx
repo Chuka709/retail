@@ -38,18 +38,24 @@ function Kpi({
   delta,
   note,
   noData,
+  prev,
 }: {
   label: string;
   value: string | null;
   delta: number | null;
   note?: string | null;
   noData: string;
+  /** Энэ хугацаа хоосон үед өмнөх ижил хугацааны утга («Өмнө: 45,300₮»). */
+  prev?: string | null;
 }) {
   return (
     <Card className="flex min-w-0 flex-col gap-1 p-4">
       <span className="text-sm text-muted">{label}</span>
       {value === null ? (
-        <span className="text-md text-subtle">{noData}</span>
+        <>
+          <span className="text-md text-subtle">{noData}</span>
+          {prev ? <span className="num text-xs text-muted">{prev}</span> : null}
+        </>
       ) : (
         <>
           <span className="num truncate text-lg font-semibold text-text sm:text-xl">{value}</span>
@@ -77,6 +83,8 @@ export function KpiCards({ data }: { data: DashboardData }) {
   const profit = finance && k.cogs !== null ? toMinorJson(k.net) - toMinorJson(k.cogs) : null;
   const prevProfit = finance && p.cogs !== null ? toMinorJson(p.net) - toMinorJson(p.cogs) : null;
   const margin = profit !== null ? marginPct(toMinorJson(k.net), toMinorJson(k.net) - profit) : null;
+  // Энэ хугацаа хоосон ч өмнөх хугацаанд өгөгдөл байвал түүнийг жижгээр харуулна (хоосон 0 биш гэдгийг ойлгуулна).
+  const before = (v: string | null) => (!has && prevHas && v !== null ? t('kpi.prevValue', { value: v }) : null);
 
   return (
     <section
@@ -89,24 +97,28 @@ export function KpiCards({ data }: { data: DashboardData }) {
         delta={deltaPct(k.net, p.net, prevHas)}
         note={has && k.returns ? t('kpi.returns', { amount: money(k.returns) }) : null}
         noData={noData}
+        prev={before(money(p.net))}
       />
       <Kpi
         label={t('kpi.receipts')}
         value={has ? formatNumber(k.receipts) : null}
         delta={deltaPct(k.receipts, p.receipts, prevHas)}
         noData={noData}
+        prev={before(formatNumber(p.receipts))}
       />
       <Kpi
         label={t('kpi.avgReceipt')}
         value={has ? formatMoney(wholeMinor(avg ?? toMinor(0))) : null}
         delta={avg !== null && prevAvg !== null ? deltaPct(avg, prevAvg, prevHas) : null}
         noData={noData}
+        prev={before(prevAvg !== null ? formatMoney(wholeMinor(prevAvg)) : null)}
       />
       <Kpi
         label={t('kpi.items')}
         value={has ? formatNumber(k.items_qty) : null}
         delta={deltaPct(k.items_qty, p.items_qty, prevHas)}
         noData={noData}
+        prev={before(formatNumber(p.items_qty))}
       />
       {finance ? (
         <div className="col-span-2 lg:col-span-1">
@@ -116,6 +128,7 @@ export function KpiCards({ data }: { data: DashboardData }) {
             delta={profit !== null ? deltaPct(profit, prevProfit, prevHas) : null}
             note={margin !== null ? t('kpi.margin', { pct: formatNumber(margin) }) : null}
             noData={noData}
+            prev={before(prevProfit !== null ? formatMoney(wholeMinor(toMinor(prevProfit))) : null)}
           />
         </div>
       ) : null}

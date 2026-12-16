@@ -50,8 +50,8 @@ export function BranchPanel({ branches }: { branches: DashBranch[] }) {
     }));
   const showMap = isLg || tab === 'map';
 
-  // Ганц салбар харах эрхтэй бол газрын зураг, таб хэрэггүй.
-  const withMap = branches.length > 1;
+  // Ганц салбартай байсан ч байршлыг нь газрын зураг дээр харуулна.
+  const withMap = branches.length > 0;
 
   return (
     <Card className="flex flex-col">

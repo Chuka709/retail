@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Card } from '@/components/ui/card';
 import { DashboardView, OnboardingChecklist, parseDashParams } from '@/features/dashboard';
-import { getDashboard } from '@/features/dashboard/server';
+import { getDashboard, hasAnySales } from '@/features/dashboard/server';
 import { getSessionContext } from '@/features/organizations/server';
 import { getStockAlerts, StockAlertsCard } from '@/features/stock/server';
 
@@ -38,7 +38,10 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     has('dashboard.view') ? getDashboard(ctx.organization.id, s) : Promise.resolve(null),
   ]);
   const alertsCard = alerts.length ? <StockAlertsCard alerts={alerts} base={`/${slug}/stock`} /> : null;
-  const hasSales = dash?.data ? dash.data.kpi.rows > 0 : false;
+  // Сонгосон хугацаа хоосон ч өмнө нь борлуулалт орсон бол эхлэх алхмыг харуулахгүй.
+  const hasSales = dash?.data
+    ? dash.data.kpi.rows > 0 || dash.data.prev.rows > 0 || (await hasAnySales(ctx.organization.id))
+    : false;
   const checklist =
     hasSales && branchCount > 0 ? null : (
       <OnboardingChecklist
