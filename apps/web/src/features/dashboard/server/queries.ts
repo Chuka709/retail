@@ -20,3 +20,17 @@ export const getDashboard = cache(async (orgId: string, s: DashParams): Promise<
   }
   return { data: data as DashboardData, error: null };
 });
+
+/**
+ * Байгууллагад нэг ч өдрийн борлуулалт орсон эсэх (эхлэх алхмыг сонгосон хугацаа хоосон үед нуухад).
+ * Индексээр 1 мөр уншина.
+ */
+export const hasAnySales = cache(async (orgId: string): Promise<boolean> => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('daily_branch_sales')
+    .select('business_date')
+    .eq('organization_id', orgId)
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+});
