@@ -1,6 +1,12 @@
 'use client';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { GeoJSONSource, Map as MlMap, Popup } from 'maplibre-gl';
+import type {
+  CircleLayerSpecification,
+  GeoJSONSource,
+  GeoJSONSourceSpecification,
+  Map as MlMap,
+  Popup,
+} from 'maplibre-gl';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 export type MapBranch = {
@@ -30,6 +36,18 @@ function prefersDark(): boolean {
   if (theme === 'dark') return true;
   if (theme === 'light') return false;
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+/** Сайтын горим (цайвар/бараан) өөрчлөгдөхөд дуудна: data-theme шинж эсвэл системийн тохиргоо. */
+function onThemeChange(cb: () => void): () => void {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener('change', cb);
+  return () => {
+    mo.disconnect();
+    mq.removeEventListener('change', cb);
+  };
 }
 
 function cssVar(name: string, fallback: string): string {
@@ -66,17 +84,23 @@ export default function BranchMap({ items, label }: { items: MapBranch[]; label:
 
   useEffect(() => {
     let cancelled = false;
+    let stopTheme: (() => void) | null = null;
     void import('maplibre-gl').then((ml) => {
       if (cancelled || !box.current) return;
       ml.setWorkerUrl(WORKER_URL);
+      let dark = prefersDark();
       const m = new ml.Map({
         container: box.current,
-        style: prefersDark() ? STYLES.dark : STYLES.light,
+        style: dark ? STYLES.dark : STYLES.light,
         center: UB,
         zoom: 10,
         attributionControl: { compact: true },
         cooperativeGestures: true,
       });
+      // Эх сурвалжийн (OpenFreeMap © OpenMapTiles…) мэдээлэл анхнаасаа «i» товч болж хураагдана;
+      // товч дарахад гарна (лицензийн шаардлага хэвээр).
+      const collapseAttrib = () =>
+        box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
       popup.current = new ml.Popup({ closeButton: false, offset: 12 });
       map.current = m;
@@ -87,25 +111,26 @@ export default function BranchMap({ items, label }: { items: MapBranch[]; label:
       } else if (pts.length === 1 && pts[0]) {
         m.jumpTo({ center: pts[0], zoom: 13 });
       }
+      // Салбарын давхарга — өнгийг тухайн үеийн горимын CSS хувьсагчаас авна.
+      const branchLayer = (): CircleLayerSpecification => ({
+        id: 'branches',
+        type: 'circle',
+        source: 'branches',
+        paint: {
+          'circle-radius': ['get', 'r'],
+          'circle-color': ['case', ['get', 'has'], cssVar('--primary', '#2563eb'), cssVar('--text-subtle', '#94a3b8')],
+          'circle-opacity': ['case', ['get', 'has'], 0.75, 0.9],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': cssVar('--surface', '#ffffff'),
+        },
+      });
+      const branchSource = (): GeoJSONSourceSpecification => ({ type: 'geojson', data: data() });
+      m.once('style.load', () => {
+        m.addSource('branches', branchSource());
+        m.addLayer(branchLayer());
+      });
       m.on('load', () => {
-        m.addSource('branches', { type: 'geojson', data: data() });
-        m.addLayer({
-          id: 'branches',
-          type: 'circle',
-          source: 'branches',
-          paint: {
-            'circle-radius': ['get', 'r'],
-            'circle-color': [
-              'case',
-              ['get', 'has'],
-              cssVar('--primary', '#2563eb'),
-              cssVar('--text-subtle', '#94a3b8'),
-            ],
-            'circle-opacity': ['case', ['get', 'has'], 0.75, 0.9],
-            'circle-stroke-width': 2,
-            'circle-stroke-color': cssVar('--surface', '#ffffff'),
-          },
-        });
+        collapseAttrib();
         const show = (e: {
           features?: { properties: Record<string, unknown> }[];
           lngLat: { lng: number; lat: number };
@@ -133,9 +158,26 @@ export default function BranchMap({ items, label }: { items: MapBranch[]; label:
         });
         m.on('click', 'branches', show);
       });
+      // Горим солиход газрын зургийг дахин үүсгэхгүй, зөвхөн style-ыг солино (diff). Хоёр style нэг
+      // tile эх сурвалжтай тул tile дахин татахгүй, хөтөчийн кэшээс шууд.
+      stopTheme = onThemeChange(() => {
+        const next = prefersDark();
+        if (next === dark) return;
+        dark = next;
+        // Шинэ style-д салбарын давхаргыг шууд оруулна: diff амжилттай бол tile, эх сурвалж хэвээр үлдэнэ.
+        m.setStyle(dark ? STYLES.dark : STYLES.light, {
+          diff: true,
+          transformStyle: (_prev, next) => ({
+            ...next,
+            sources: { ...next.sources, branches: branchSource() },
+            layers: [...next.layers, branchLayer()],
+          }),
+        });
+      });
     });
     return () => {
       cancelled = true;
+      stopTheme?.();
       popup.current?.remove();
       map.current?.remove();
       map.current = null;
