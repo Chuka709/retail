@@ -10,6 +10,7 @@
 | `../supabase/migrations/` | Ажиллах SQL схем (v2-оос 13 migration болгон хуваасан). Шалгалт: `../supabase/tests/` (pgTAP, 42) |
 | `04-frontend-structure.md` | Репо, хавтас, маршрут, өгөгдлийн урсгал, токен, сэдэв, брэнд, POS, тест |
 | `05-ux-spec.md` | Гол урсгал, текст, хүртээмж, ашиглалтын туршилт |
+| `06-pos-api.md` | Гадны POS-ын API (1А): түлхүүр, `POST /api/v1/sales`, хариуны код |
 | `reviews/01-backend-review.md` | Backend хяналт: 24 засвар, шалгалтын үр дүн |
 | `reviews/02-frontend-review.md` | Frontend хяналт: 17 засвар |
 | `reviews/03-lead-review.md` | Багийн ахлагчийн хяналт: зөрчил, алдаа, баг, хугацааны таамаг, ажиглалт |

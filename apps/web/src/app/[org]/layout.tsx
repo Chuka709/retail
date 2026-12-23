@@ -2,6 +2,7 @@ import {
   BarChart3,
   Boxes,
   FileUp,
+  KeyRound,
   LayoutDashboard,
   Package,
   Settings,
@@ -61,6 +62,9 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
     ctx.branch_permissions.includes('members.manage') ||
     ctx.permissions.includes('roles.manage')
       ? [{ href: `${base}/members`, label: t('nav.access'), Icon: ShieldCheck }]
+      : []),
+    ...(ctx.permissions.includes('integrations.manage')
+      ? [{ href: `${base}/integrations`, label: t('nav.integrations'), Icon: KeyRound }]
       : []),
     { href: `${base}/reports`, label: t('nav.reports'), Icon: BarChart3, soonLabel: soon },
     { href: `${base}/settings`, label: t('nav.settings'), Icon: Settings, soonLabel: soon },
