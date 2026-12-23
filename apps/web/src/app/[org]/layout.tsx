@@ -5,6 +5,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Package,
+  ScanBarcode,
   Settings,
   ShieldCheck,
   Store,
@@ -44,6 +45,9 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
   const soon = t('dashboard.checklist.soon');
   const nav: NavItem[] = [
     { href: `${base}/dashboard`, label: t('nav.dashboard'), Icon: LayoutDashboard },
+    ...(ctx.permissions.includes('sales.create') || ctx.branch_permissions.includes('sales.create')
+      ? [{ href: `${base}/pos`, label: t('nav.pos'), Icon: ScanBarcode }]
+      : []),
     { href: `${base}/sales`, label: t('nav.sales'), Icon: TrendingUp, soonLabel: soon },
     { href: `${base}/products`, label: t('nav.products'), Icon: Package },
     ...(ctx.permissions.includes('stock.view') || ctx.branch_permissions.includes('stock.view')
