@@ -1,6 +1,6 @@
 -- 1.9: API түлхүүр, гадны POS-ын борлуулалт (/api/v1/sales → api_ingest_sale), буцаалтын хязгаар, НӨАТ-ын тохиргоо.
 begin;
-select plan(17);
+select plan(20);
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000c0a01'),('00000000-0000-0000-0000-0000000c0a02');
 insert into public.organizations (id,slug,legal_name,display_name,status,is_vat_payer,settings)
 values ('c0000000-0000-0000-0000-000000000001','api-test','API тест ХХК','API тест','active',true,'{}');
@@ -110,6 +110,23 @@ select throws_ok(format($$ select public.api_ingest_sale(%L,
   '{"external_id":"EXT-5","branch_code":"S01","items":[{"sku":"W-05","qty":"1","unit_price":"1500"}]}') $$,
   encode(extensions.digest((select key from k where n = 1), 'sha256'), 'hex')),
   '28000', null, '17. хүчингүй түлхүүр ажиллахгүй');
+reset role;
+
+
+-- 18–20: хүсэлтийн хязгаар
+update public.organizations set settings = '{"api_rate_per_minute":1}' where id = 'c0000000-0000-0000-0000-000000000001';
+set local role service_role;
+select lives_ok(format($$ select public.api_ingest_sale(%L,
+  '{"external_id":"RL-1","branch_code":"S01","items":[{"sku":"W-05","qty":"1","unit_price":"1500"}]}') $$,
+  encode(extensions.digest((select key from k where n = 2), 'sha256'), 'hex')), '18. минутын эхний хүсэлт орно');
+select throws_ok(format($$ select public.api_ingest_sale(%L,
+  '{"external_id":"RL-2","branch_code":"S01","items":[{"sku":"W-05","qty":"1","unit_price":"1500"}]}') $$,
+  encode(extensions.digest((select key from k where n = 2), 'sha256'), 'hex')),
+  'P0001', 'Хүсэлт хэт олон (минутад 1)', '19. хязгаар давсан хүсэлт татгалзана');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000c0a01","role":"authenticated"}', true);
+select throws_ok('select * from public.api_rate_counters', '42501', null, '20. тоолуур хэрэглэгчид харагдахгүй');
 reset role;
 
 select * from finish();

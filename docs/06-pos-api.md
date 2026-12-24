@@ -49,6 +49,7 @@ Idempotency-Key: <сонголттой; body-д external_id байхгүй бо�
 | 403 | Салбарт хамаарахгүй (`api.branch_forbidden`), байгууллага идэвхгүй |
 | 409 | Үлдэгдэл хүрэлцэхгүй (тохиргоо «block» үед), буцаалт хэтэрсэн (`sale.return_exceeds`) |
 | 413 | Body 256 KB-аас их |
+| 429 | Түлхүүрт минутад зөвшөөрсөн хүсэлтээс их (`api.rate_limited`; анхдагч 600, `settings.api_rate_per_minute`) — дараагийн минутад дахин илгээнэ |
 | 422 | Өгөгдөл буруу: `api.bad_branch`, `api.bad_line`, `sale.item_not_found` (мөрийн дугаартай) гэх мэт |
 | 503 | Серверт `SUPABASE_SECRET_KEY` тохируулаагүй |
 
@@ -56,5 +57,4 @@ Idempotency-Key: <сонголттой; body-д external_id байхгүй бо�
 
 ## Хийгээгүй (дараагийн алхам)
 
-- Хүсэлтийн хязгаар (rate limit): одоогоор байхгүй. Production-д Vercel Firewall эсвэл DB-ийн тоолуур нэмнэ.
 - Багц илгээлт (олон баримт нэг хүсэлтэд), бараа/үлдэгдлийн API (2-р шат).

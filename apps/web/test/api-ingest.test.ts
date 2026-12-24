@@ -37,6 +37,8 @@ describe('ingestSale (/api/v1/sales)', () => {
     expect((await ingestSale(`Bearer ${KEY}`, '{"external_id":"A"}', null)).status).toBe(401);
     rpc.mockResolvedValueOnce({ data: null, error: { hint: 'sale.return_exceeds', code: 'P0001', message: 'x' } });
     expect((await ingestSale(`Bearer ${KEY}`, '{"external_id":"A"}', null)).status).toBe(409);
+    rpc.mockResolvedValueOnce({ data: null, error: { hint: 'api.rate_limited', code: 'P0001', message: 'x' } });
+    expect((await ingestSale(`Bearer ${KEY}`, '{"external_id":"A"}', null)).status).toBe(429);
     rpc.mockResolvedValueOnce({ data: null, error: { hint: '', code: 'XX000', message: 'secret detail' } });
     const err = await ingestSale(`Bearer ${KEY}`, '{"external_id":"A"}', null);
     expect(err.status).toBe(500);

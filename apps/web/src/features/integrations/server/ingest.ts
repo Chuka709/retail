@@ -21,6 +21,7 @@ const STATUS: Record<string, number> = {
   'api.key_invalid': 401,
   'api.scope': 403,
   'api.branch_forbidden': 403,
+  'api.rate_limited': 429,
   'api.bad_external_id': 422,
   'api.bad_kind': 422,
   'api.bad_branch': 422,
