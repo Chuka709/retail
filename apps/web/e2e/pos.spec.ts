@@ -23,6 +23,7 @@ test('ээлж → бар кодоор борлуулалт → баримт →
   expect(hit.error).toBeNull();
   expect(hit.data).toMatchObject({ variant_id: s.variantId, sku: 'TEA-100', price: 10000 });
 
+  const before = await s.sb.rpc('dashboard_version', { p_org: s.orgId });
   const saleId = crypto.randomUUID();
   const sale = await s.sb.rpc('pos_checkout', {
     p: {
@@ -34,6 +35,9 @@ test('ээлж → бар кодоор борлуулалт → баримт →
   });
   expect(sale.error).toBeNull();
   expect(sale.data).toMatchObject({ receipt_no: 'S01-K1-000001', total: 30000 });
+  // Самбар 4 сек тутам энэ хувилбарыг шалгаж, өөрчлөгдвөл шинэчилнэ
+  const after = await s.sb.rpc('dashboard_version', { p_org: s.orgId });
+  expect(after.data).not.toBe(before.data);
 
   // Сүлжээ тасраад дахин дарвал шинэ баримт үүсэхгүй
   const again = await s.sb.rpc('pos_checkout', { p: { id: saleId, shift_id: shiftId, items: [], payments: [] } });

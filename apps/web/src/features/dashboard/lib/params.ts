@@ -9,6 +9,8 @@ export type DashParams = { preset: Preset; from: string; to: string; branchId: s
 
 /** Нээлттэй таб, өнөөдрийг агуулсан мужид автоматаар шинэчлэх давтамж (Realtime-гүй, free plan). */
 export const POLL_MS = 60_000;
+/** Шинэ борлуулалт байгаа эсэхийг шалгах давтамж (жижиг асуулга, 01 §1: «< 5 сек»). */
+export const VERSION_MS = 4_000;
 export const MAX_RANGE_DAYS = 366;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

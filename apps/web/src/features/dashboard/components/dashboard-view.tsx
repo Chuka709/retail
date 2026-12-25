@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { createClient } from '@/lib/supabase/browser';
 import { type CsvLabels, dashboardCsv } from '../lib/csv';
 import { money, moneyShort } from '../lib/format';
-import { type DashParams, POLL_MS, rpcArgs } from '../lib/params';
+import { type DashParams, POLL_MS, rpcArgs, VERSION_MS } from '../lib/params';
 import type { DashboardData } from '../lib/types';
 import { BarChart, type BarPoint } from './bar-chart';
 import { BranchPanel } from './branch-panel';
@@ -83,24 +83,40 @@ export function DashboardView({
     setFetchedAt(Date.now());
   }, []);
 
+  // Шинэ борлуулалтыг хэдхэн секундэд: жижиг dashboard_version-ийг VERSION_MS тутам асууж, өөрчлөгдсөн
+  // үед л бүтэн самбарыг уншина. Нарийвчилсан нэгтгэл (өртөг, цаг) минут тутам тул POLL_MS-ээр мөн уншина.
+  const version = useRef<string | null>(null);
   useEffect(() => {
     if (!live) return;
     let last = Date.now();
-    const tick = () => {
-      if (document.visibilityState !== 'visible') return;
+    const supabase = createClient();
+    const full = () => {
       last = Date.now();
       void load();
     };
-    const id = window.setInterval(tick, POLL_MS);
+    const check = async () => {
+      if (document.visibilityState !== 'visible' || inflight.current) return;
+      if (Date.now() - last >= POLL_MS) return full();
+      const { data: v, error } = await supabase.rpc('dashboard_version', {
+        p_org: orgId,
+        p_branch: params.branchId || null,
+      });
+      if (error || typeof v !== 'string') return;
+      const changed = version.current !== null && version.current !== v;
+      version.current = v;
+      if (changed) full();
+    };
+    void check();
+    const id = window.setInterval(check, VERSION_MS);
     const onVis = () => {
-      if (document.visibilityState === 'visible' && Date.now() - last >= POLL_MS) tick();
+      if (document.visibilityState === 'visible') void check();
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [live, load]);
+  }, [live, load, orgId, params.branchId]);
 
   const units = { k: t('units.k'), m: t('units.m'), b: t('units.b') };
   const single = data.from === data.to;
