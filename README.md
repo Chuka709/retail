@@ -2,7 +2,7 @@
 
 Олон салбартай худалдааны байгууллагуудын нэгдсэн удирдлага: байгууллага → салбар → бараа, борлуулалт, үлдэгдэл, тайлан. Төлөвлөгөө ба шийдвэрүүд `docs/`-д.
 
-Энэ бол **0-р шатны кодын эхлэл**: monorepo, өгөгдлийн сангийн бүрэн схем (RLS-тэй), имэйлийн кодоор нэвтрэх, байгууллага бүртгэх 4 алхам (брэндийн өнгө, лого), dark/light/систем сэдэв, хоосон хянах самбар.
+Одоогийн төлөв (2026-12-23): 1-р шатны 1.1–1.7 давталт хийгдсэн — нэвтрэлт (Google, имэйл, ажилтны PIN), бүртгэл ба брэнд, салбар ба эрх, каталог, Excel/CSV импорт ба гар оруулга, үлдэгдэл ба тооллого, хянах самбар. 1.9-өөс гадны POS-ын API (`POST /api/v1/sales`, `docs/06-pos-api.md`) нэмэгдсэн. 1.8 хөнгөн POS (`/[org]/pos`: ээлж, бар код, буцаалт, баримт хэвлэх, Z-тайлан) нэмэгдсэн.
 
 ## Шаардлага
 
@@ -53,7 +53,7 @@ apps/web/            Next.js 16 удирдлагын вэб
   src/lib/           supabase клиент, брэндийн палитр, сэдэв, алдааны түлхүүр
   src/styles/        tokens.css (light/dark), globals.css (Tailwind 4, зөвхөн семантик токен)
 packages/shared/     мөнгө (₮×100), slug, zod схем, Result
-supabase/migrations/ 13 migration (49 хүснэгт, RLS, RPC, бүртгэл, лого bucket)
+supabase/migrations/ migration (49+ хүснэгт, RLS, RPC); шинэ өөрчлөлт бүр шинэ файл
 supabase/tests/      pgTAP
 docs/                төлөвлөгөө, схем, UX, хяналт, ADR
 ```
@@ -70,11 +70,13 @@ docs/                төлөвлөгөө, схем, UX, хяналт, ADR
 - **Маягт:** одоохондоо `useActionState` + серверийн zod. react-hook-form, Radix, Sonner-ийг хэрэгтэй үед нэмнэ.
 - **Дараалал:** pgmq байвал migration 5 дараалал үүсгэнэ (ebarimt, aggregates, imports, qpay_check, notifications).
 
-## Дараагийн ажил (1-р шат)
+## Дараагийн ажил
 
-- `apps/worker` (дараалал, И-баримт, QPay) · Playwright e2e · Storybook · CSP nonce · англи хэл
-- Салбар, бараа, импорт, борлуулалтын дэлгэцүүд (`docs/01-implementation-phases.md`)
+- 1.9: Playwright e2e, ачааллын тест (k6), runbook, ашиглалтын туршилт
+- 2-р шат: POS офлайн (IndexedDB), И-баримт, QPay
+- `apps/worker` (И-баримт, QPay) · Storybook · CSP nonce · англи хэл
 - Баталгаажаагүй: НХАТ хувь, PosAPI 3.0, QPay API, хувийн мэдээллийн хууль (`docs/README.md`)
+- Татварын хувь байгууллагын `settings`-д: `vat_rate` (анхдагч 0.10), `city_tax_rate` (анхдагч 0)
 
 ## Production (таны зөвшөөрлөөр)
 

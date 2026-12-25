@@ -83,6 +83,19 @@ const KNOWN = new Set([
   'sale.item_not_found',
   'sale.payment_mismatch',
   'sale.stock_insufficient',
+  'sale.return_exceeds',
+  'sale.return_bad_original',
+  'sale.bad_tax_rate',
+  'pos.bad_amount',
+  'pos.shift_taken',
+  'pos.shift_closed',
+  'pos.bad_discount',
+  'pos.discount_forbidden',
+  'pos.discount_limit',
+  'pos.refund_limit',
+  'api.bad_name',
+  'api.bad_branch',
+  'api.bad_expiry',
 ]);
 
 export function errorKey(error: { hint?: string | null; code?: string | null } | null | undefined): string {

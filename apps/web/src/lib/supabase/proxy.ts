@@ -7,6 +7,8 @@ const PUBLIC_PATHS = ['/login', '/auth'];
 
 /** Хүсэлт бүрт сешнийг сэргээнэ. DB асуулга хийхгүй (04 §2: proxy.ts). */
 export async function updateSession(request: NextRequest) {
+  // Гадны POS-ын API: cookie сешн биш, API түлхүүрээр (route handler дотор шалгана).
+  if (request.nextUrl.pathname.startsWith('/api/v1/')) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {

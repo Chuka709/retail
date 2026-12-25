@@ -116,3 +116,27 @@
 .maplibregl-popup-anchor-right .maplibregl-popup-tip {
   border-left-color: var(--surface-raised);
 }
+
+/* Касс: баримт, Z-тайлан хэвлэх — зөвхөн .print-only-area, 80 мм цаас. */
+@media print {
+  @page {
+    margin: 4mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-only-area,
+  .print-only-area * {
+    visibility: visible;
+  }
+  .print-only-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 72mm;
+    max-width: none;
+    border: 0;
+    padding: 0;
+    background: white;
+    color: black;
+  }
+}

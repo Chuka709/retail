@@ -2,8 +2,10 @@ import {
   BarChart3,
   Boxes,
   FileUp,
+  KeyRound,
   LayoutDashboard,
   Package,
+  ScanBarcode,
   Settings,
   ShieldCheck,
   Store,
@@ -43,6 +45,9 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
   const soon = t('dashboard.checklist.soon');
   const nav: NavItem[] = [
     { href: `${base}/dashboard`, label: t('nav.dashboard'), Icon: LayoutDashboard },
+    ...(ctx.permissions.includes('sales.create') || ctx.branch_permissions.includes('sales.create')
+      ? [{ href: `${base}/pos`, label: t('nav.pos'), Icon: ScanBarcode }]
+      : []),
     { href: `${base}/sales`, label: t('nav.sales'), Icon: TrendingUp, soonLabel: soon },
     { href: `${base}/products`, label: t('nav.products'), Icon: Package },
     ...(ctx.permissions.includes('stock.view') || ctx.branch_permissions.includes('stock.view')
@@ -61,6 +66,9 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
     ctx.branch_permissions.includes('members.manage') ||
     ctx.permissions.includes('roles.manage')
       ? [{ href: `${base}/members`, label: t('nav.access'), Icon: ShieldCheck }]
+      : []),
+    ...(ctx.permissions.includes('integrations.manage')
+      ? [{ href: `${base}/integrations`, label: t('nav.integrations'), Icon: KeyRound }]
       : []),
     { href: `${base}/reports`, label: t('nav.reports'), Icon: BarChart3, soonLabel: soon },
     { href: `${base}/settings`, label: t('nav.settings'), Icon: Settings, soonLabel: soon },
