@@ -71,7 +71,9 @@ export default async function OrgLayout({ children, params }: LayoutProps<'/[org
       ? [{ href: `${base}/integrations`, label: t('nav.integrations'), Icon: KeyRound }]
       : []),
     { href: `${base}/reports`, label: t('nav.reports'), Icon: BarChart3, soonLabel: soon },
-    { href: `${base}/settings`, label: t('nav.settings'), Icon: Settings, soonLabel: soon },
+    ...(ctx.permissions.includes('settings.manage')
+      ? [{ href: `${base}/settings`, label: t('nav.settings'), Icon: Settings }]
+      : []),
   ];
 
   return (

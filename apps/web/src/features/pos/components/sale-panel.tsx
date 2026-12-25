@@ -11,6 +11,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { errorKey } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/browser';
 import { minor, PAYMENTS, type PaymentMethod, type ReceiptData } from '../lib/money';
+import { CameraScanner } from './camera-scanner';
 
 type Line = {
   key: string;
@@ -76,6 +77,10 @@ export function SalePanel({
     const value = code.trim();
     if (!value) return;
     setCode('');
+    await addByCode(value);
+  }
+
+  async function addByCode(value: string) {
     const { data, error: err } = await createClient().rpc('pos_lookup', { p_branch: branchId, p_code: value });
     if (err) return setError(te(errorKey(err)));
     if (!data) return setError(t('notFound', { code: value }));
@@ -168,6 +173,7 @@ export function SalePanel({
               {t('add')}
             </Button>
           </form>
+          <CameraScanner onCode={(value) => void addByCode(value)} disabled={busy} />
           <VariantPicker orgId={orgId} branchId={branchId} onPick={pick} disabled={busy} />
         </Card>
 

@@ -13,10 +13,10 @@ test('нэвтрээгүй бол байгууллагын хуудас /login �
   expect(res.headers().location).toContain('/login?next=%2Fany-org%2Fpos');
 });
 
-test('нэвтэрсэн эзэмшигч хянах самбар, касс, интеграцийг нээнэ; гишүүн биш 404', async ({ request }) => {
+test('нэвтэрсэн эзэмшигч самбар, касс, интеграци, тохиргоог нээнэ; гишүүн биш 404', async ({ request }) => {
   const s = await seedStore('auth');
   const headers = { cookie: s.cookie() };
-  for (const path of ['dashboard', 'pos', 'integrations']) {
+  for (const path of ['dashboard', 'pos', 'integrations', 'settings']) {
     const res = await request.get(`/${s.slug}/${path}`, { headers });
     expect(res.status(), path).toBe(200);
   }
