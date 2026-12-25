@@ -70,21 +70,7 @@ export async function seedStore(tag: string) {
   );
   await must(admin.from('variant_prices').insert({ organization_id: orgId, variant_id: variant.id, price: 10000 }));
 
-  // Админ касс хийдэггүй (үүргийн хуваарилалт): эзэмшигчид салбарт худалдагчийн үүрэг өгнө.
-  const member = await one(
-    admin.from('memberships').select('id').eq('organization_id', orgId).eq('user_id', user.userId),
-  );
-  const cashier = await one(
-    admin.from('roles').select('id').eq('organization_id', orgId).eq('code', 'cashier').limit(1),
-  );
-  await must(
-    admin.from('role_assignments').insert({
-      organization_id: orgId,
-      membership_id: member.id,
-      role_id: cashier.id,
-      branch_id: branch.id,
-    }),
-  );
+  // Эзэмшигч «Админ» үүрэгтэй: ээлж, буцаалт, хөнгөлөлтийн эрх анхдагчаар (20261225000100) — нэмэлт үүрэг хэрэггүй.
   return { ...user, slug, orgId, branchId: branch.id, deviceId: device.id, variantId: variant.id };
 }
 
