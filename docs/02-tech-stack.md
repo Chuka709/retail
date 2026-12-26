@@ -39,8 +39,8 @@
 | Газрын зургийн tile | OpenFreeMap (эхлээд) → Монголын PMTiles (нөөц) | pmtiles 4.5.x | OpenFreeMap: түлхүүргүй, хязгааргүй, арилжаанд үнэгүй, гэхдээ SLA-гүй; иймд Монголын хэсгийг PMTiles болгож Storage-д нөөц байлгана | OSM-ийн tile сервер (их ачааллыг хориглодог) |
 | CSV | papaparse | 5.7.x | Хөтөч дээр уншина (1.5: 20 МБ хүртэл, үндсэн thread; хэрэгтэй үед нь динамик import). Том файлд Worker руу шилжүүлж болно | – |
 | Excel унших/бичих | read-excel-file / write-excel-file | 9.3.x / 4.1.x | Жижиг, идэвхтэй. 1.5-д `read-excel-file/universal-single-thread` (Next bundle-д worker файл алдагдах эрсдэлгүй); загвар .xlsx нь `public/templates/`-д бэлэн файл | SheetJS npm 0.18.5 (2022 оноос шинэчлэгдээгүй, мэдэгдэж буй CVE), exceljs (2024-12-оос хойш шинэчлэгдээгүй) |
-| Офлайн өгөгдөл | dexie | 4.4.x | IndexedDB, query, transaction | localForage |
-| Service Worker | serwist (@serwist/turbopack) | 9.6.x | Turbopack-тай ажилладаг PWA | next-pwa (хаягдсан) |
+| Офлайн өгөгдөл | dexie | 4.4.x | IndexedDB, query, transaction. 2-р шатны эхэнд (офлайн касс) сан нэмээгүй: хоёрхон store (каталог, дараалал) тул `features/pos/lib/offline-db.ts` дахь 50 мөрийн боодол хангалттай; хайлт, индекс хэрэг болбол dexie нэмнэ | localForage |
+| Service Worker | serwist (@serwist/turbopack) | 9.6.x | Turbopack-тай ажилладаг PWA. Офлайн кассын эхний хувилбарт гараар бичсэн `public/sw.js` (зөвхөн POS хуудас, `/_next/static`); precache manifest, шинэчлэлтийн урсгал хэрэг болбол serwist руу шилжинэ | next-pwa (хаягдсан) |
 
 ## Өгөгдөл ба сервер
 
@@ -65,7 +65,7 @@
 | E2E, дэлгэцийн зургийн тест | Playwright | 1.66.x | `@next/playwright`-ийн `instant()` туслахтай |
 | RLS тест | pgTAP (`supabase test db`) | – | Тенант тусгаарлалт |
 | Ачааллын тест | k6 | Сүүлийн тогтвортой | POS, импорт, дашбоард |
-| Компонентын каталог | Storybook + @storybook/nextjs-vite | 10.6.x | 11.0 нь 2026-12-01-нд гарсан тул 10-ыг авав |
+| Компонентын каталог | Storybook + @storybook/nextjs-vite | 10.6.x | 11.0 нь 2026-12-01-нд гарсан тул 10-ыг авав. 2026-12-26-нд нэмсэн: `storybook`, `@storybook/nextjs-vite`, `@storybook/react` (Vitest-д `composeStories`), `vite` 8.4.2 (vitest-тэй ижил). esbuild-ийн build script хэрэггүй (`allowBuilds`) |
 | Алдааны хяналт | @sentry/nextjs | 11.x | Вэб, worker хоёулаа |
 | CI | GitHub Actions | – | PR бүрт бүх шалгалт, Supabase-ийн локал стекээр |
 
@@ -113,8 +113,8 @@
     "papaparse": "5.7.1",
     "read-excel-file": "9.3.27",
     "write-excel-file": "4.1.13",
-    "dexie": "4.4.7",
-    "@serwist/turbopack": "9.6.0",
+    "dexie": "4.4.7", // 2-р шатны эхэнд нэмээгүй (offline-db.ts)
+    "@serwist/turbopack": "9.6.0", // эхэнд нэмээгүй (public/sw.js)
     "@sentry/nextjs": "11.27.0"
   },
   "devDependencies": {
@@ -126,6 +126,8 @@
     "@playwright/test": "1.66.0",
     "storybook": "10.6.10",
     "@storybook/nextjs-vite": "10.6.10",
+    "@storybook/react": "10.6.10",
+    "vite": "8.4.2",
     "supabase": "3.6.0"
   }
 }

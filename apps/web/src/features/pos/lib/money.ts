@@ -18,6 +18,8 @@ export type ReceiptData = {
   id: string;
   kind: 'sale' | 'return';
   status: string;
+  /** Офлайн хийсэн, синк хүлээж буй баримт (НӨАТ, И-баримтыг синкийн дараа). */
+  offline?: boolean;
   receipt_no: string | null;
   sold_at: string;
   subtotal: number | string;

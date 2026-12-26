@@ -93,6 +93,7 @@ const KNOWN = new Set([
   'pos.discount_forbidden',
   'pos.discount_limit',
   'pos.refund_limit',
+  'pos.bad_offline_sale',
   'settings.bad_tax_rate',
   'settings.bad_value',
   'api.bad_name',

@@ -7,10 +7,11 @@
 | `01-implementation-phases.md` | 0–4 үе шат, давталт, гарах нөхцөл (хэмжигдэхүйц), DoD, эрсдэл |
 | `02-tech-stack.md` | Технологи, хувилбар (npm-ээс 2026-12-14 шалгасан), сонгох дүрэм, татгалзсан шийдвэр |
 | `03-database-schema.md` | Backend хэлбэр, 49 хүснэгт, RLS, эрхийн каталог, RPC, дараалал, өсөлт |
-| `../supabase/migrations/` | Ажиллах SQL схем (v2-оос 13 migration болгон хуваасан). Шалгалт: `../supabase/tests/` (pgTAP, 42) |
+| `../supabase/migrations/` | Ажиллах SQL схем (v2-оос 13 migration болгон хуваасан). Шалгалт: `../supabase/tests/` (pgTAP) |
 | `04-frontend-structure.md` | Репо, хавтас, маршрут, өгөгдлийн урсгал, токен, сэдэв, брэнд, POS, тест |
 | `05-ux-spec.md` | Гол урсгал, текст, хүртээмж, ашиглалтын туршилт |
 | `06-pos-api.md` | Гадны POS-ын API (1А): түлхүүр, `POST /api/v1/sales`, хариуны код |
+| `07-runbook.md` | Ажиллагаа: орчин, deploy, migration, буцаах, осол, нөөц, ачааллын тест |
 | `reviews/01-backend-review.md` | Backend хяналт: 24 засвар, шалгалтын үр дүн |
 | `reviews/02-frontend-review.md` | Frontend хяналт: 17 засвар |
 | `reviews/03-lead-review.md` | Багийн ахлагчийн хяналт: зөрчил, алдаа, баг, хугацааны таамаг, ажиглалт |

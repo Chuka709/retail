@@ -7,5 +7,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Статик файл, зураг, фонтыг алгасна.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?|csv|xlsx)$).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?|csv|xlsx)$).*)',
+  ],
 };
