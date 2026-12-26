@@ -66,8 +66,12 @@ export function Receipt({ data }: { data: ReceiptData }) {
         ) : null}
         <dt className="text-sm font-semibold">{isReturn ? t('refundTotal') : t('total')}</dt>
         <dd className="num text-right text-sm font-semibold">{formatMoney(minor(data.total))}</dd>
-        <dt>{t('vat')}</dt>
-        <dd className="num text-right">{formatMoney(minor(data.vat_total))}</dd>
+        {data.offline ? null : (
+          <>
+            <dt>{t('vat')}</dt>
+            <dd className="num text-right">{formatMoney(minor(data.vat_total))}</dd>
+          </>
+        )}
         {minor(data.city_tax_total) > 0 ? (
           <>
             <dt>{t('cityTax')}</dt>
@@ -87,6 +91,9 @@ export function Receipt({ data }: { data: ReceiptData }) {
           </>
         ) : null}
       </dl>
+      {data.offline ? (
+        <p className="border-t border-dashed border-border pt-2 text-center text-xs">{t('offlineNote')}</p>
+      ) : null}
       <p className="border-t border-dashed border-border pt-2 text-center text-xs text-muted">{t('thanks')}</p>
     </div>
   );

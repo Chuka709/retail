@@ -3,7 +3,7 @@ import { parseMoney, toDecimalString, ZERO } from '@retail/shared/money';
 import { CircleAlert, LoaderCircle, Printer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FormField } from '@/components/patterns/form-field';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,10 +12,12 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { errorKey } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/browser';
 import type { ReceiptData, ShiftReport } from '../lib/money';
+import { cachePosPage, OfflineBar } from './offline-bar';
 import { Receipt } from './receipt';
 import { ReturnPanel } from './return-panel';
 import { SalePanel } from './sale-panel';
 import { ShiftReportView } from './shift-report';
+import { useOnline } from './use-online';
 
 type Device = {
   id: string;
@@ -27,7 +29,8 @@ type Device = {
 
 /**
  * 1.8 Хөнгөн POS: касс сонгох → ээлж нээх → борлуулалт / буцаалт → баримт хэвлэх → ээлж хаах (Z-тайлан).
- * Онлайн горим (офлайн нь 2-р шатанд, IndexedDB). И-баримт worker бэлэн болоход баримтад нэмэгдэнэ.
+ * Офлайн (2-р шат): ээлжийг онлайн нээсний дараа интернэт тасарсан ч борлуулалт хийнэ (OfflineBar, IndexedDB).
+ * Ээлж нээх/хаах, буцаалт онлайн үед л. И-баримт worker бэлэн болоход баримтад нэмэгдэнэ.
  */
 export function PosTerminal({
   orgId,
@@ -55,6 +58,13 @@ export function PosTerminal({
   const [report, setReport] = useState<ShiftReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const online = useOnline();
+  const shiftKey = devices.map((d) => d.shift?.id ?? '').join(',');
+
+  // Ээлж нээгдэх/хаагдахад кэшлэсэн POS хуудсыг шинэчилнэ (офлайн үед дахин ачаалахад зөв ээлж харагдана)
+  useEffect(() => {
+    if (shiftKey !== undefined) cachePosPage();
+  }, [shiftKey]);
 
   if (!devices.length) {
     return (
@@ -118,8 +128,11 @@ export function PosTerminal({
     </Button>
   );
 
+  const branchCode = branches.find((b) => b.id === device?.branch_id)?.code ?? '';
+
   return (
     <div className="flex flex-col gap-4">
+      <OfflineBar orgId={orgId} branchId={device?.branch_id ?? ''} />
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between">
         <FormField id="pos-device" label={t('device')}>
           <Select
@@ -131,7 +144,7 @@ export function PosTerminal({
               setReceipt(null);
               setError(null);
             }}
-            disabled={busy}
+            disabled={busy || !online}
           >
             {devices.map((d) => (
               <option key={d.id} value={d.id}>
@@ -150,6 +163,7 @@ export function PosTerminal({
                 aria-selected={tab === k}
                 variant={tab === k ? 'primary' : 'secondary'}
                 size="sm"
+                disabled={!online && k !== 'sale'}
                 onClick={() => {
                   setTab(k);
                   setReceipt(null);
@@ -199,12 +213,13 @@ export function PosTerminal({
                   disabled={busy}
                 />
               </FormField>
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy || !online}>
                 {busy ? (
                   <LoaderCircle aria-hidden size={16} className="animate-spin motion-reduce:animate-none" />
                 ) : null}
                 {t('shift.open')}
               </Button>
+              {!online ? <p className="text-sm text-muted">{t('offline.needOnline')}</p> : null}
             </form>
           </Card>
         </div>
@@ -212,8 +227,15 @@ export function PosTerminal({
         <Card className="p-6">
           <p className="text-sm text-muted">{t('shift.taken')}</p>
         </Card>
-      ) : tab === 'sale' ? (
-        <SalePanel orgId={orgId} branchId={device?.branch_id ?? ''} shiftId={shift.id} onDone={setReceipt} />
+      ) : tab === 'sale' || !online ? (
+        <SalePanel
+          orgId={orgId}
+          branchId={device?.branch_id ?? ''}
+          shiftId={shift.id}
+          branchCode={branchCode}
+          deviceCode={device?.code ?? ''}
+          onDone={setReceipt}
+        />
       ) : tab === 'return' ? (
         <ReturnPanel orgId={orgId} shiftId={shift.id} onDone={setReceipt} />
       ) : (
