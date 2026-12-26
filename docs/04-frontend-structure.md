@@ -251,7 +251,7 @@ CI: `next build`-ийн гаралтаас маршрут бүрийн хэмж�
 | Түвшин | Хэрэгсэл | Юуг |
 |---|---|---|
 | Нэгж | Vitest | мөнгө, формат, галиг, палитр (контраст), zod схем, сагсны тооцоо |
-| Компонент | Storybook 10 + Vitest addon | `ui/`, `patterns/` бүр: light/dark × default/hover/focus/disabled/loading/error/empty |
+| Компонент | Storybook 10 (`*.stories.tsx` компонентын хажууд) + Vitest (`test/stories.test.ts`: story бүр алдаагүй зурагдана) | `ui/`, `patterns/` бүр: light/dark × default/hover/focus/disabled/loading/error/empty. Одоо: Button, Input/Select/Money/FormField, Card/хоосон/ачаалж буй, POS баримт (онлайн, офлайн, буцаалт), Z-тайлан |
 | Харагдах байдал | Playwright screenshot (story бүр, 2 сэдэв) | санамсаргүй өөрчлөлт |
 | E2E | Playwright | байгууллага бүртгэх, бараа нэмэх, Excel импорт, POS борлуулалт (офлайн → онлайн), эрхгүй хуудас |
 | Хүртээмж | axe (Playwright), гараар гараар туршилт | WCAG 2.1 AA |

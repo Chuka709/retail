@@ -12,3 +12,5 @@ supabase/.temp/
 playwright-report/
 test-results/
 apps/web/load/.fixture.json
+storybook-static/
+debug-storybook.log

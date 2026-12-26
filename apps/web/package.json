@@ -10,7 +10,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "smoke": "node --env-file=.env.local --experimental-strip-types smoke/http-smoke.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build -o storybook-static"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
@@ -31,6 +33,8 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
+    "@storybook/nextjs-vite": "10.6.10",
+    "@storybook/react": "10.6.10",
     "@tailwindcss/postcss": "4.3.5",
     "@types/culori": "4.0.1",
     "@types/node": "26.6.12",
@@ -38,8 +42,10 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "babel-plugin-react-compiler": "1.0.0",
+    "storybook": "10.6.10",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }

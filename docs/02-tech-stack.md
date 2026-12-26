@@ -65,7 +65,7 @@
 | E2E, дэлгэцийн зургийн тест | Playwright | 1.66.x | `@next/playwright`-ийн `instant()` туслахтай |
 | RLS тест | pgTAP (`supabase test db`) | – | Тенант тусгаарлалт |
 | Ачааллын тест | k6 | Сүүлийн тогтвортой | POS, импорт, дашбоард |
-| Компонентын каталог | Storybook + @storybook/nextjs-vite | 10.6.x | 11.0 нь 2026-12-01-нд гарсан тул 10-ыг авав |
+| Компонентын каталог | Storybook + @storybook/nextjs-vite | 10.6.x | 11.0 нь 2026-12-01-нд гарсан тул 10-ыг авав. 2026-12-26-нд нэмсэн: `storybook`, `@storybook/nextjs-vite`, `@storybook/react` (Vitest-д `composeStories`), `vite` 8.4.2 (vitest-тэй ижил). esbuild-ийн build script хэрэггүй (`allowBuilds`) |
 | Алдааны хяналт | @sentry/nextjs | 11.x | Вэб, worker хоёулаа |
 | CI | GitHub Actions | – | PR бүрт бүх шалгалт, Supabase-ийн локал стекээр |
 
@@ -126,6 +126,8 @@
     "@playwright/test": "1.66.0",
     "storybook": "10.6.10",
     "@storybook/nextjs-vite": "10.6.10",
+    "@storybook/react": "10.6.10",
+    "vite": "8.4.2",
     "supabase": "3.6.0"
   }
 }
