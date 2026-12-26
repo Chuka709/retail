@@ -58,7 +58,7 @@
   },
   "overrides": [
     {
-      "includes": ["scripts/**", "**/smoke/**"],
+      "includes": ["scripts/**", "**/smoke/**", "**/load/**"],
       "linter": {
         "rules": {
           "suspicious": {
